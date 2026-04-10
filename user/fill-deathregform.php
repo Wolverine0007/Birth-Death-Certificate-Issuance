@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
   } else{
        if(isset($_POST['submit']))
@@ -19,7 +19,10 @@ $padd=$_POST['padd'];
 $MIN = 100000000;
 $MAX = 999999999;
 $appnumber=mt_rand($MIN,$MAX);
-$ret="select DateofBirth from tblapplicat where DateofBirth=:dod || NameofFather=:fname";
+$ret="SELECT date_of_death FROM tbl_death_applications WHERE date_of_death=:dod AND declarant_name=:fname AND user_id=:checkuid";
+$query= $dbh -> prepare($ret);
+$query->bindParam(':checkuid',$uid,PDO::PARAM_INT);
+// Legacy duplicate check
  $query= $dbh -> prepare($ret);
 $query->bindParam(':dod',$dod,PDO::PARAM_STR);
 $query->bindParam(':fname',$fname,PDO::PARAM_STR);
@@ -30,7 +33,7 @@ $query-> execute();
 {
 
 
-$sql="insert into tblapplicat(UserID,ApplicationID,DateofBirth,Gender,FullName,PlaceofBirth,NameofFather,PermanentAdd)values(:uid,:appnumber,:dod,:gender,:fname,:pod,:fathername,:padd)";
+$sql="INSERT INTO tbl_death_applications(user_id,application_id,date_of_death,sex,deceased_name,place_of_death,declarant_name,declarant_address,declarant_email,declarant_mobile,relationship_to_deceased,cause_of_death,manner_of_death,status,submitted_at) VALUES(:uid,:appnumber,:dod,:gender,:fname,:pod,:fathername,:padd,'unknown@placeholder.local','0000000000','Other','Not provided','Natural','Pending',NOW())";
 $query=$dbh->prepare($sql);
 $query->bindParam(':uid',$uid,PDO::PARAM_STR);
 $query->bindParam(':appnumber',$appnumber,PDO::PARAM_STR);
@@ -41,7 +44,7 @@ $query->bindParam(':pod',$pod,PDO::PARAM_STR);
 $query->bindParam(':fathername',$fathername,PDO::PARAM_STR);
 $query->bindParam(':padd',$padd,PDO::PARAM_STR);
  $query->execute();
- $sd="insert into tbllog(UserID,ApplicationID,FullName)values(:uid,:appnumber,'Death Record')";
+ $sd="INSERT INTO tbl_audit_log(user_id,action,record_id) VALUES(:uid,'DEATH_APPLICATION_SUBMITTED',:appnumber)";
  $log=$dbh->prepare($sd);
  $log->bindParam(':uid',$uid,PDO::PARAM_STR);
  $log->bindParam(':appnumber',$appnumber,PDO::PARAM_STR);

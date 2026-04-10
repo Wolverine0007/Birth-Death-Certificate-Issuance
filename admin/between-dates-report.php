@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
 ?>
@@ -114,7 +114,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
             $results = [];
             
             if($report_type == 'birth' || $report_type == 'both') {
-                $sql_birth = "SELECT *, 'Birth' as Type FROM tblapplication WHERE DATE(Dateofapply) BETWEEN :from_date AND :to_date ORDER BY Dateofapply DESC";
+                $sql_birth = "SELECT application_id as ApplicationID, child_name as FullName, date_of_birth as DateofBirth, created_at as Dateofapply, status as Status, verifier_remarks as Remark, 'Birth' as Type FROM tbl_birth_applications WHERE DATE(created_at) BETWEEN :from_date AND :to_date ORDER BY created_at DESC";
                 $query_birth = $dbh->prepare($sql_birth);
                 $query_birth->bindParam(':from_date', $from_date, PDO::PARAM_STR);
                 $query_birth->bindParam(':to_date', $to_date, PDO::PARAM_STR);
@@ -124,7 +124,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
             }
             
             if($report_type == 'death' || $report_type == 'both') {
-                $sql_death = "SELECT *, 'Death' as Type FROM tblapplicat WHERE DATE(Dateofapply) BETWEEN :from_date AND :to_date ORDER BY Dateofapply DESC";
+                $sql_death = "SELECT application_id as ApplicationID, deceased_name as FullName, date_of_death as DateofBirth, created_at as Dateofapply, status as Status, verifier_remarks as Remark, 'Death' as Type FROM tbl_death_applications WHERE DATE(created_at) BETWEEN :from_date AND :to_date ORDER BY created_at DESC";
                 $query_death = $dbh->prepare($sql_death);
                 $query_death->bindParam(':from_date', $from_date, PDO::PARAM_STR);
                 $query_death->bindParam(':to_date', $to_date, PDO::PARAM_STR);
@@ -138,7 +138,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                 $total_applications++;
                 $status = $row->Status ?: 'Pending';
                 if($status == 'Pending' || empty($status)) $pending_count++;
-                elseif($status == 'Verified') $verified_count++;
+                elseif($status == 'Approved') $verified_count++;
                 elseif($status == 'Rejected') $rejected_count++;
             }
         ?>
@@ -193,7 +193,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                             foreach($results as $row) {
                                 $status = $row->Status ?: 'Pending';
                                 $status_class = 'status-pending';
-                                if($status == 'Verified') $status_class = 'status-verified';
+                                if($status == 'Approved') $status_class = 'status-verified';
                                 if($status == 'Rejected') $status_class = 'status-rejected';
                         ?>
                         <tr>

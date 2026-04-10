@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
 } else {
     
@@ -10,24 +10,26 @@ if(isset($_POST['submit'])) {
     $uid = $_SESSION['OBCMSuid'];
     $fname = $_POST['fname'];
     $lname = $_POST['lname'];
+    $email = $_POST['email'];
     $mobno = $_POST['mobno'];
     $address = $_POST['address'];
-    
-    $sql = "UPDATE tbluser SET FirstName=:fname, LastName=:lname, MobileNumber=:mobno, Address=:address WHERE ID=:uid";
+
+    $sql = "UPDATE tbl_users_enhanced SET first_name=:fname, last_name=:lname, email=:email, mobile_number=:mobno, address=:address WHERE id=:uid";
     $query = $dbh->prepare($sql);
     $query->bindParam(':fname', $fname, PDO::PARAM_STR);
     $query->bindParam(':lname', $lname, PDO::PARAM_STR);
+    $query->bindParam(':email', $email, PDO::PARAM_STR);
     $query->bindParam(':mobno', $mobno, PDO::PARAM_STR);
     $query->bindParam(':address', $address, PDO::PARAM_STR);
     $query->bindParam(':uid', $uid, PDO::PARAM_STR);
     $query->execute();
-    
+
     echo '<script>alert("Profile updated successfully.");</script>';
 }
 
 // Get user details
 $uid = $_SESSION['OBCMSuid'];
-$sql = "SELECT * FROM tbluser WHERE ID=:uid";
+$sql = "SELECT id, first_name, last_name, email, mobile_number, address, created_at FROM tbl_users_enhanced WHERE id=:uid";
 $query = $dbh->prepare($sql);
 $query->bindParam(':uid', $uid, PDO::PARAM_STR);
 $query->execute();
@@ -78,17 +80,17 @@ $result = $query->fetch(PDO::FETCH_OBJ);
             <div class="profile-avatar">
                 <i class="fas fa-user"></i>
             </div>
-            <h1><?php echo $result->FirstName . ' ' . $result->LastName; ?></h1>
-            <p>Citizen ID: <?php echo str_pad($result->ID, 8, '0', STR_PAD_LEFT); ?></p>
-            <p style="color: var(--dark-slate); opacity: 0.7;">Member since <?php echo date('F Y', strtotime($result->RegDate)); ?></p>
+            <h1><?php echo $result->first_name . ' ' . $result->last_name; ?></h1>
+            <p>Citizen ID: <?php echo str_pad($result->id, 8, '0', STR_PAD_LEFT); ?></p>
+            <p style="color: var(--dark-slate); opacity: 0.7;">Member since <?php echo date('F Y', strtotime($result->created_at)); ?></p>
             
             <?php
             // Get user statistics
-            $sql_stats = "SELECT 
-                (SELECT COUNT(*) FROM tblapplication WHERE UserID=:uid) as birth_apps,
-                (SELECT COUNT(*) FROM tblapplicat WHERE UserID=:uid) as death_apps,
-                (SELECT COUNT(*) FROM tblapplication WHERE UserID=:uid AND Status='Verified') + 
-                (SELECT COUNT(*) FROM tblapplicat WHERE UserID=:uid AND Status='Verified') as approved_apps";
+            $sql_stats = "SELECT
+                (SELECT COUNT(*) FROM tbl_birth_applications WHERE user_id=:uid) as birth_apps,
+                (SELECT COUNT(*) FROM tbl_death_applications WHERE user_id=:uid) as death_apps,
+                (SELECT COUNT(*) FROM tbl_birth_applications WHERE user_id=:uid AND status='Approved') +
+                (SELECT COUNT(*) FROM tbl_death_applications WHERE user_id=:uid AND status='Approved') as approved_apps";
             $query_stats = $dbh->prepare($sql_stats);
             $query_stats->bindParam(':uid', $uid, PDO::PARAM_STR);
             $query_stats->execute();
@@ -120,22 +122,27 @@ $result = $query->fetch(PDO::FETCH_OBJ);
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label required">First Name</label>
-                        <input type="text" name="fname" class="form-input" value="<?php echo $result->FirstName; ?>" required>
+                        <input type="text" name="fname" class="form-input" value="<?php echo $result->first_name; ?>" required>
                     </div>
                     <div class="form-group">
                         <label class="form-label required">Last Name</label>
-                        <input type="text" name="lname" class="form-input" value="<?php echo $result->LastName; ?>" required>
+                        <input type="text" name="lname" class="form-input" value="<?php echo $result->last_name; ?>" required>
                     </div>
                 </div>
-                
+
+                <div class="form-group">
+                    <label class="form-label required">Email Address</label>
+                    <input type="email" name="email" class="form-input" value="<?php echo $result->email; ?>" required>
+                </div>
+
                 <div class="form-group">
                     <label class="form-label required">Mobile Number</label>
-                    <input type="tel" name="mobno" class="form-input" value="<?php echo $result->MobileNumber; ?>" required pattern="[0-9]{10}">
+                    <input type="tel" name="mobno" class="form-input" value="<?php echo $result->mobile_number; ?>" required pattern="[0-9]{10}">
                 </div>
-                
+
                 <div class="form-group">
                     <label class="form-label required">Address</label>
-                    <textarea name="address" class="form-input" rows="3" required><?php echo $result->Address; ?></textarea>
+                    <textarea name="address" class="form-input" rows="3" required><?php echo $result->address; ?></textarea>
                 </div>
                 
                 <div style="text-align: center; margin-top: 32px;">

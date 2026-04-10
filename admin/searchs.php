@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
 ?>
@@ -103,7 +103,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                         <select name="status" class="form-input">
                             <option value="">All Status</option>
                             <option value="Pending" <?php echo (isset($_POST['status']) && $_POST['status'] == 'Pending') ? 'selected' : ''; ?>>Pending</option>
-                            <option value="Verified" <?php echo (isset($_POST['status']) && $_POST['status'] == 'Verified') ? 'selected' : ''; ?>>Verified</option>
+                            <option value="Approved" <?php echo (isset($_POST['status']) && $_POST['status'] == 'Approved') ? 'selected' : ''; ?>>Approved</option>
                             <option value="Rejected" <?php echo (isset($_POST['status']) && $_POST['status'] == 'Rejected') ? 'selected' : ''; ?>>Rejected</option>
                         </select>
                     </div>
@@ -145,27 +145,27 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                 $params = [];
                 
                 if(!empty($app_id)) {
-                    $where_conditions[] = "ApplicationID LIKE :app_id";
+                    $where_conditions[] = "application_id LIKE :app_id";
                     $params[':app_id'] = '%' . $app_id . '%';
                 }
                 if(!empty($name)) {
-                    $where_conditions[] = "FullName LIKE :name";
+                    $where_conditions[] = "child_name LIKE :name";
                     $params[':name'] = '%' . $name . '%';
                 }
                 if(!empty($status)) {
-                    $where_conditions[] = "Status = :status";
+                    $where_conditions[] = "status = :status";
                     $params[':status'] = $status;
                 }
                 if(!empty($from_date)) {
-                    $where_conditions[] = "DATE(Dateofapply) >= :from_date";
+                    $where_conditions[] = "DATE(created_at) >= :from_date";
                     $params[':from_date'] = $from_date;
                 }
                 if(!empty($to_date)) {
-                    $where_conditions[] = "DATE(Dateofapply) <= :to_date";
+                    $where_conditions[] = "DATE(created_at) <= :to_date";
                     $params[':to_date'] = $to_date;
                 }
-                
-                $sql_birth = "SELECT *, 'Birth' as Type FROM tblapplication WHERE " . implode(' AND ', $where_conditions) . " ORDER BY Dateofapply DESC";
+
+                $sql_birth = "SELECT application_id as ApplicationID, child_name as FullName, date_of_birth as DateofBirth, created_at as Dateofapply, status as Status, verifier_remarks as Remark, 'Birth' as Type FROM tbl_birth_applications WHERE " . implode(' AND ', $where_conditions) . " ORDER BY Dateofapply DESC";
                 $query_birth = $dbh->prepare($sql_birth);
                 foreach($params as $key => $value) {
                     $query_birth->bindValue($key, $value);
@@ -180,27 +180,27 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                 $params = [];
                 
                 if(!empty($app_id)) {
-                    $where_conditions[] = "ApplicationID LIKE :app_id";
+                    $where_conditions[] = "application_id LIKE :app_id";
                     $params[':app_id'] = '%' . $app_id . '%';
                 }
                 if(!empty($name)) {
-                    $where_conditions[] = "FullName LIKE :name";
+                    $where_conditions[] = "deceased_name LIKE :name";
                     $params[':name'] = '%' . $name . '%';
                 }
                 if(!empty($status)) {
-                    $where_conditions[] = "Status = :status";
+                    $where_conditions[] = "status = :status";
                     $params[':status'] = $status;
                 }
                 if(!empty($from_date)) {
-                    $where_conditions[] = "DATE(Dateofapply) >= :from_date";
+                    $where_conditions[] = "DATE(created_at) >= :from_date";
                     $params[':from_date'] = $from_date;
                 }
                 if(!empty($to_date)) {
-                    $where_conditions[] = "DATE(Dateofapply) <= :to_date";
+                    $where_conditions[] = "DATE(created_at) <= :to_date";
                     $params[':to_date'] = $to_date;
                 }
-                
-                $sql_death = "SELECT *, 'Death' as Type FROM tblapplicat WHERE " . implode(' AND ', $where_conditions) . " ORDER BY Dateofapply DESC";
+
+                $sql_death = "SELECT application_id as ApplicationID, deceased_name as FullName, date_of_death as DateofBirth, created_at as Dateofapply, status as Status, verifier_remarks as Remark, 'Death' as Type FROM tbl_death_applications WHERE " . implode(' AND ', $where_conditions) . " ORDER BY Dateofapply DESC";
                 $query_death = $dbh->prepare($sql_death);
                 foreach($params as $key => $value) {
                     $query_death->bindValue($key, $value);
@@ -243,7 +243,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                         foreach($results as $row) {
                             $status = $row->Status ?: 'Pending';
                             $status_class = 'status-pending';
-                            if($status == 'Verified') $status_class = 'status-verified';
+                            if($status == 'Approved') $status_class = 'status-verified';
                             if($status == 'Rejected') $status_class = 'status-rejected';
                         ?>
                         <tr>

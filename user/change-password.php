@@ -3,24 +3,25 @@ session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
 error_reporting(0);
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
   } else{
 if(isset($_POST['submit']))
 {
 $uid=$_SESSION['OBCMSuid'];
-$cpassword=md5($_POST['currentpassword']);
-$newpassword=md5($_POST['newpassword']);
-$sql ="SELECT ID FROM tbluser WHERE ID=:uid and Password=:cpassword";
+$currentpassword=$_POST['currentpassword'];
+$newpassword=password_hash($_POST['newpassword'], PASSWORD_DEFAULT);
+
+// Fetch the stored password hash for verification
+$sql ="SELECT id, password_hash FROM tbl_users_enhanced WHERE id=:uid";
 $query= $dbh -> prepare($sql);
 $query-> bindParam(':uid', $uid, PDO::PARAM_STR);
-$query-> bindParam(':cpassword', $cpassword, PDO::PARAM_STR);
 $query-> execute();
-$results = $query -> fetchAll(PDO::FETCH_OBJ);
+$result = $query -> fetch(PDO::FETCH_OBJ);
 
-if($query -> rowCount() > 0)
+if($result && password_verify($currentpassword, $result->password_hash))
 {
-$con="update tbluser set Password=:newpassword where ID=:uid";
+$con="update tbl_users_enhanced set password_hash=:newpassword where id=:uid";
 $chngpwd1 = $dbh->prepare($con);
 $chngpwd1-> bindParam(':uid', $uid, PDO::PARAM_STR);
 $chngpwd1-> bindParam(':newpassword', $newpassword, PDO::PARAM_STR);

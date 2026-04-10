@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
   } else{
 
@@ -14,7 +14,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                 <div class="sidebar-header">
                      <?php
 $uid=$_SESSION['OBCMSuid'];
-$sql="SELECT FirstName,LastName,MobileNumber from  tbluser where ID=:uid";
+$sql="SELECT first_name as FirstName, last_name as LastName, mobile_number as MobileNumber FROM tbl_users_enhanced WHERE id=:uid";
 $query = $dbh -> prepare($sql);
 $query->bindParam(':uid',$uid,PDO::PARAM_STR);
 $query->execute();

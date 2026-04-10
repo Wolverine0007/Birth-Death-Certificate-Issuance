@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
 } else {
 ?>
@@ -79,21 +79,21 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
             $uid = $_SESSION['OBCMSuid'];
             
             // Birth applications count
-            $sql1 = "SELECT COUNT(*) as count FROM tblapplication WHERE UserID=:uid";
+            $sql1 = "SELECT COUNT(*) as count FROM tbl_birth_applications WHERE user_id=:uid";
             $query1 = $dbh->prepare($sql1);
             $query1->bindParam(':uid', $uid, PDO::PARAM_STR);
             $query1->execute();
             $birth_count = $query1->fetch(PDO::FETCH_OBJ)->count;
-            
+
             // Death applications count
-            $sql2 = "SELECT COUNT(*) as count FROM tblapplicat WHERE UserID=:uid";
+            $sql2 = "SELECT COUNT(*) as count FROM tbl_death_applications WHERE user_id=:uid";
             $query2 = $dbh->prepare($sql2);
             $query2->bindParam(':uid', $uid, PDO::PARAM_STR);
             $query2->execute();
             $death_count = $query2->fetch(PDO::FETCH_OBJ)->count;
-            
+
             // Approved applications
-            $sql3 = "SELECT COUNT(*) as count FROM tblapplication WHERE UserID=:uid AND Status='Verified'";
+            $sql3 = "SELECT COUNT(*) as count FROM tbl_birth_applications WHERE user_id=:uid AND status='Approved'";
             $query3 = $dbh->prepare($sql3);
             $query3->bindParam(':uid', $uid, PDO::PARAM_STR);
             $query3->execute();
@@ -172,9 +172,9 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                     </thead>
                     <tbody>
                         <?php
-                        $sql = "SELECT ApplicationID, 'Birth' as Type, Dateofapply, Status FROM tblapplication WHERE UserID=:uid 
-                                UNION ALL 
-                                SELECT ApplicationID, 'Death' as Type, Dateofapply, Status FROM tblapplicat WHERE UserID=:uid 
+                        $sql = "SELECT application_id as ApplicationID, 'Birth' as Type, created_at as Dateofapply, status as Status FROM tbl_birth_applications WHERE user_id=:uid
+                                UNION ALL
+                                SELECT application_id as ApplicationID, 'Death' as Type, created_at as Dateofapply, status as Status FROM tbl_death_applications WHERE user_id=:uid
                                 ORDER BY Dateofapply DESC LIMIT 5";
                         $query = $dbh->prepare($sql);
                         $query->bindParam(':uid', $uid, PDO::PARAM_STR);
@@ -183,7 +183,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                         
                         if($query->rowCount() > 0) {
                             foreach($results as $row) {
-                                $status_color = $row->Status == 'Verified' ? 'var(--success-green)' : 
+                                $status_color = $row->Status == 'Approved' ? 'var(--success-green)' :
                                               ($row->Status == 'Rejected' ? 'var(--error-red)' : 'var(--warning-yellow)');
                         ?>
                         <tr>

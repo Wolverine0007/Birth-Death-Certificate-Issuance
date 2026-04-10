@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     header('location:logout.php');
     exit();
 }

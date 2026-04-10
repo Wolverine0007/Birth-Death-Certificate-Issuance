@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
 ?>
@@ -79,7 +79,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                         <select name="status" class="form-input">
                             <option value="">All Applications</option>
                             <option value="Pending" <?php echo (isset($_GET['status']) && $_GET['status'] == 'Pending') ? 'selected' : ''; ?>>Pending</option>
-                            <option value="Verified" <?php echo (isset($_GET['status']) && $_GET['status'] == 'Verified') ? 'selected' : ''; ?>>Verified</option>
+                            <option value="Approved" <?php echo (isset($_GET['status']) && $_GET['status'] == 'Approved') ? 'selected' : ''; ?>>Approved</option>
                             <option value="Rejected" <?php echo (isset($_GET['status']) && $_GET['status'] == 'Rejected') ? 'selected' : ''; ?>>Rejected</option>
                         </select>
                     </div>
@@ -101,7 +101,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                 <h3>Death Applications</h3>
                 <div>
                     <?php
-                    $total_sql = "SELECT COUNT(*) as total FROM tblapplicat";
+                    $total_sql = "SELECT COUNT(*) as total FROM tbl_death_applications";
                     $total_query = $dbh->prepare($total_sql);
                     $total_query->execute();
                     $total_count = $total_query->fetch(PDO::FETCH_OBJ)->total;
@@ -131,16 +131,16 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                         $params = [];
                         
                         if (isset($_GET['status']) && !empty($_GET['status'])) {
-                            $where_clause .= " AND Status = :status";
+                            $where_clause .= " AND status = :status";
                             $params[':status'] = $_GET['status'];
                         }
-                        
+
                         if (isset($_GET['search']) && !empty($_GET['search'])) {
-                            $where_clause .= " AND ApplicationID LIKE :search";
+                            $where_clause .= " AND application_id LIKE :search";
                             $params[':search'] = '%' . $_GET['search'] . '%';
                         }
-                        
-                        $sql = "SELECT * FROM tblapplicat $where_clause ORDER BY Dateofapply DESC";
+
+                        $sql = "SELECT * FROM tbl_death_applications $where_clause ORDER BY created_at DESC";
                         $query = $dbh->prepare($sql);
                         
                         foreach ($params as $key => $value) {
@@ -153,28 +153,28 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                         
                         if($query->rowCount() > 0) {
                             foreach($results as $row) {
-                                $status = $row->Status ?: 'Pending';
+                                $status = $row->status ?: 'Pending';
                                 $status_class = 'status-pending';
-                                if($status == 'Verified') $status_class = 'status-verified';
+                                if($status == 'Approved') $status_class = 'status-verified';
                                 if($status == 'Rejected') $status_class = 'status-rejected';
                         ?>
                         <tr>
                             <td><?php echo $cnt; ?></td>
-                            <td><strong><?php echo $row->ApplicationID; ?></strong></td>
-                            <td><?php echo $row->FullName; ?></td>
-                            <td><?php echo date('d-m-Y', strtotime($row->DateofBirth)); ?></td>
-                            <td><?php echo $row->NameofFather; ?></td>
-                            <td><?php echo date('d-m-Y', strtotime($row->Dateofapply)); ?></td>
+                            <td><strong><?php echo $row->application_id; ?></strong></td>
+                            <td><?php echo $row->deceased_name; ?></td>
+                            <td><?php echo date('d-m-Y', strtotime($row->date_of_death)); ?></td>
+                            <td><?php echo $row->declarant_name; ?></td>
+                            <td><?php echo date('d-m-Y', strtotime($row->created_at)); ?></td>
                             <td><span class="status-badge <?php echo $status_class; ?>"><?php echo $status; ?></span></td>
                             <td>
-                                <a href="views-application-detail.php?appid=<?php echo $row->ApplicationID; ?>" class="action-btn btn-view">
+                                <a href="views-application-detail.php?appid=<?php echo $row->application_id; ?>" class="action-btn btn-view">
                                     <i class="fas fa-eye"></i> View
                                 </a>
                                 <?php if($status == 'Pending' || empty($status)) { ?>
-                                <button class="action-btn btn-approve" onclick="updateStatus('<?php echo $row->ApplicationID; ?>', 'Death', 'Verified')">
+                                <button class="action-btn btn-approve" onclick="updateStatus('<?php echo $row->application_id; ?>', 'Death', 'Approved')">
                                     <i class="fas fa-check"></i> Approve
                                 </button>
-                                <button class="action-btn btn-reject" onclick="updateStatus('<?php echo $row->ApplicationID; ?>', 'Death', 'Rejected')">
+                                <button class="action-btn btn-reject" onclick="updateStatus('<?php echo $row->application_id; ?>', 'Death', 'Rejected')">
                                     <i class="fas fa-times"></i> Reject
                                 </button>
                                 <?php } ?>

@@ -3,68 +3,107 @@ session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
 
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     header('location:logout.php');
 } else {
     if(isset($_POST['submit'])) {
         $uid = $_SESSION['OBCMSuid'];
-        
+
         // Generate unique application number
-        $appnumber = 'DR' . date('Y') . date('m') . date('d') . sprintf('%06d', mt_rand(1, 999999));
-        
+        $appnumber = 'DR' . date('Ymd') . sprintf('%06d', mt_rand(1, 999999));
+
         // Declarant Details
-        $declarant_name = $_POST['declarant_name'];
+        $declarant_name = trim($_POST['declarant_name']);
         $relationship = $_POST['relationship'];
-        $declarant_email = $_POST['declarant_email'];
-        $declarant_mobile = $_POST['declarant_mobile'];
-        $declarant_address = $_POST['declarant_address'];
-        $declarant_id = $_POST['declarant_id'];
-        
+        $declarant_email = trim($_POST['declarant_email']);
+        $declarant_mobile = trim($_POST['declarant_mobile']);
+        $declarant_address = trim($_POST['declarant_address']);
+        $declarant_id = trim($_POST['declarant_id'] ?? '');
+
         // Deceased Details
-        $deceased_name = $_POST['deceased_name'];
+        $deceased_name = trim($_POST['deceased_name']);
         $date_of_death = $_POST['date_of_death'];
-        $time_of_death = $_POST['time_of_death'];
+        $time_of_death = !empty($_POST['time_of_death']) ? $_POST['time_of_death'] : null;
         $place_of_death = $_POST['place_of_death'];
-        $hospital_name = $_POST['hospital_name'];
-        $age_at_death = $_POST['age_at_death'];
+        $hospital_name = trim($_POST['hospital_name'] ?? '');
+        $age_at_death = !empty($_POST['age_at_death']) ? $_POST['age_at_death'] : null;
         $sex = $_POST['sex'];
-        $occupation = $_POST['occupation'];
-        $marital_status = $_POST['marital_status'];
-        
+        $occupation = trim($_POST['occupation'] ?? '');
+        $marital_status = !empty($_POST['marital_status']) ? $_POST['marital_status'] : null;
+
         // Medical Details
-        $cause_of_death = $_POST['cause_of_death'];
+        $cause_of_death = trim($_POST['cause_of_death']);
         $manner_of_death = $_POST['manner_of_death'];
-        $attending_physician = $_POST['attending_physician'];
+        $attending_physician = trim($_POST['attending_physician'] ?? '');
         $is_medico_legal = isset($_POST['is_medico_legal']) ? 1 : 0;
-        $fir_number = $_POST['fir_number'];
-        
-        // Insert into death application table
-        $sql = "INSERT INTO tblapplicat (
-            UserID, ApplicationID, DateofBirth, Gender, FullName, PlaceofBirth, NameofFather, PermanentAdd, Dateofapply, Status
+        $fir_number = trim($_POST['fir_number'] ?? '');
+
+        // Insert into enhanced death application table
+        $sql = "INSERT INTO tbl_death_applications (
+            user_id, application_id,
+            declarant_name, relationship_to_deceased, declarant_email,
+            declarant_mobile, declarant_address, declarant_id_number,
+            deceased_name, date_of_death, time_of_death, place_of_death,
+            hospital_name, age_at_death, sex, occupation, marital_status,
+            cause_of_death, manner_of_death, attending_physician,
+            is_medico_legal, fir_number,
+            status, submitted_at
         ) VALUES (
-            :uid, :appnumber, :date_of_death, :sex, :deceased_name, :place_of_death, :declarant_name, :declarant_address, NOW(), 'Pending'
+            :uid, :appnumber,
+            :declarant_name, :relationship, :declarant_email,
+            :declarant_mobile, :declarant_address, :declarant_id,
+            :deceased_name, :date_of_death, :time_of_death, :place_of_death,
+            :hospital_name, :age_at_death, :sex, :occupation, :marital_status,
+            :cause_of_death, :manner_of_death, :attending_physician,
+            :is_medico_legal, :fir_number,
+            'Pending', NOW()
         )";
-        
+
         $query = $dbh->prepare($sql);
-        $query->bindParam(':uid', $uid, PDO::PARAM_STR);
+        $query->bindParam(':uid', $uid, PDO::PARAM_INT);
         $query->bindParam(':appnumber', $appnumber, PDO::PARAM_STR);
-        $query->bindParam(':date_of_death', $date_of_death, PDO::PARAM_STR);
-        $query->bindParam(':sex', $sex, PDO::PARAM_STR);
-        $query->bindParam(':deceased_name', $deceased_name, PDO::PARAM_STR);
-        $query->bindParam(':place_of_death', $place_of_death, PDO::PARAM_STR);
         $query->bindParam(':declarant_name', $declarant_name, PDO::PARAM_STR);
+        $query->bindParam(':relationship', $relationship, PDO::PARAM_STR);
+        $query->bindParam(':declarant_email', $declarant_email, PDO::PARAM_STR);
+        $query->bindParam(':declarant_mobile', $declarant_mobile, PDO::PARAM_STR);
         $query->bindParam(':declarant_address', $declarant_address, PDO::PARAM_STR);
-        
+        $query->bindParam(':declarant_id', $declarant_id, PDO::PARAM_STR);
+        $query->bindParam(':deceased_name', $deceased_name, PDO::PARAM_STR);
+        $query->bindParam(':date_of_death', $date_of_death, PDO::PARAM_STR);
+        $query->bindParam(':time_of_death', $time_of_death, PDO::PARAM_STR);
+        $query->bindParam(':place_of_death', $place_of_death, PDO::PARAM_STR);
+        $query->bindParam(':hospital_name', $hospital_name, PDO::PARAM_STR);
+        $query->bindParam(':age_at_death', $age_at_death, PDO::PARAM_INT);
+        $query->bindParam(':sex', $sex, PDO::PARAM_STR);
+        $query->bindParam(':occupation', $occupation, PDO::PARAM_STR);
+        $query->bindParam(':marital_status', $marital_status, PDO::PARAM_STR);
+        $query->bindParam(':cause_of_death', $cause_of_death, PDO::PARAM_STR);
+        $query->bindParam(':manner_of_death', $manner_of_death, PDO::PARAM_STR);
+        $query->bindParam(':attending_physician', $attending_physician, PDO::PARAM_STR);
+        $query->bindParam(':is_medico_legal', $is_medico_legal, PDO::PARAM_INT);
+        $query->bindParam(':fir_number', $fir_number, PDO::PARAM_STR);
+
         if($query->execute()) {
-            // Log the application
-            $log_sql = "INSERT INTO tbllog(UserID, ApplicationID, FullName) VALUES(:uid, :appnumber, 'Death Record')";
-            $log_query = $dbh->prepare($log_sql);
-            $log_query->bindParam(':uid', $uid, PDO::PARAM_STR);
-            $log_query->bindParam(':appnumber', $appnumber, PDO::PARAM_STR);
-            $log_query->execute();
-            
-            $_SESSION['success_message'] = "Death certificate application submitted successfully. Application ID: " . $appnumber . ". Please note this ID for tracking."; 
+            // Handle file uploads
+            $fileFields = [
+                'death_certificate' => 'Death Certificate from Hospital',
+                'declarant_id_proof' => 'Declarant ID Proof',
+                'deceased_id_proof' => 'Deceased ID Proof',
+                'cremation_certificate' => 'Cremation/Burial Certificate'
+            ];
+
+            foreach ($fileFields as $fieldName => $docType) {
+                if (isset($_FILES[$fieldName]) && $_FILES[$fieldName]['error'] === UPLOAD_ERR_OK) {
+                    handleDocumentUpload($_FILES[$fieldName], $appnumber, 'Death', $docType, $uid, $dbh);
+                }
+            }
+
+            // Audit log
+            logAuditTrail($dbh, $uid, 'DEATH_APPLICATION_SUBMITTED', 'tbl_death_applications', $appnumber);
+
+            $_SESSION['success_message'] = "Death certificate application submitted successfully. Application ID: " . $appnumber . ". Please note this ID for tracking.";
             header('location:dashboard.php');
+            exit;
         } else {
             $_SESSION['error_message'] = "Something went wrong. Please try again.";
         }
@@ -112,10 +151,8 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
         <div class="form-container">
             <h1>Death Certificate Application</h1>
             <p>Fields marked with <span style="color: var(--error-red);">*</span> are mandatory.</p>
-            
 
-            
-            <form method="POST" id="deathForm">
+            <form method="POST" id="deathForm" enctype="multipart/form-data">
                 <!-- Section A: Declarant Details -->
                 <div class="section-header">
                     <h3>Section A - Declarant Details</h3>
@@ -138,7 +175,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                             </select>
                         </div>
                     </div>
-                    
+
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label required">Email</label>
@@ -149,14 +186,14 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                             <input type="tel" name="declarant_mobile" class="form-input" pattern="[0-9]{10}" required>
                         </div>
                     </div>
-                    
+
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">National ID / Aadhaar / Passport</label>
                             <input type="text" name="declarant_id" class="form-input">
                         </div>
                     </div>
-                    
+
                     <div class="form-row single">
                         <div class="form-group">
                             <label class="form-label required">Address</label>
@@ -180,7 +217,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                             <input type="date" name="date_of_death" class="form-input" required max="<?php echo date('Y-m-d'); ?>">
                         </div>
                     </div>
-                    
+
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Time of Death</label>
@@ -204,7 +241,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label required">Place of Death</label>
@@ -220,7 +257,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                             <input type="text" name="hospital_name" class="form-input">
                         </div>
                     </div>
-                    
+
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Age at Death</label>
@@ -231,7 +268,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                             <input type="text" name="occupation" class="form-input">
                         </div>
                     </div>
-                    
+
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Marital Status</label>
@@ -257,7 +294,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                             <textarea name="cause_of_death" class="form-input" rows="3" required placeholder="Describe the immediate cause of death"></textarea>
                         </div>
                     </div>
-                    
+
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label required">Manner of Death</label>
@@ -275,7 +312,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                             <input type="text" name="attending_physician" class="form-input" placeholder="Doctor's name and registration number">
                         </div>
                     </div>
-                    
+
                     <div class="form-row">
                         <div class="form-group">
                             <label class="radio-item">
@@ -286,6 +323,40 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                         <div class="form-group" id="firField" style="display:none;">
                             <label class="form-label">FIR Number</label>
                             <input type="text" name="fir_number" class="form-input" placeholder="Police FIR number">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section D: Document Upload -->
+                <div class="section-header">
+                    <h3>Section D - Document Upload</h3>
+                </div>
+                <div class="section-content">
+                    <p style="margin-bottom: 24px; color: var(--dark-slate);">Please upload the required documents. Accepted formats: PDF, JPG, PNG (Max 5MB each)</p>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">Death Certificate from Hospital/Doctor</label>
+                            <input type="file" name="death_certificate" class="form-input" accept=".pdf,.jpg,.jpeg,.png" required>
+                            <small style="color: var(--dark-slate); opacity: 0.7;">Medical certificate of cause of death</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">Declarant ID Proof</label>
+                            <input type="file" name="declarant_id_proof" class="form-input" accept=".pdf,.jpg,.jpeg,.png" required>
+                            <small style="color: var(--dark-slate); opacity: 0.7;">Aadhaar, Passport, or Voter ID</small>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Deceased ID Proof</label>
+                            <input type="file" name="deceased_id_proof" class="form-input" accept=".pdf,.jpg,.jpeg,.png">
+                            <small style="color: var(--dark-slate); opacity: 0.7;">Aadhaar, Passport, or Voter ID of deceased</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Cremation/Burial Certificate</label>
+                            <input type="file" name="cremation_certificate" class="form-input" accept=".pdf,.jpg,.jpeg,.png">
+                            <small style="color: var(--dark-slate); opacity: 0.7;">Certificate from crematorium or burial ground</small>
                         </div>
                     </div>
                 </div>
@@ -339,6 +410,19 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
         function saveDraft() {
             alert('Draft saved successfully. You can continue later from your dashboard.');
         }
+
+        // File upload validation
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            input.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('File size must be less than 5MB');
+                        this.value = '';
+                    }
+                }
+            });
+        });
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
 </body>

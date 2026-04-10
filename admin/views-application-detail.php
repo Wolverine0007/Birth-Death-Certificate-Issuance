@@ -2,30 +2,31 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
-  header('location:logout.php');
-  } else{
-if(isset($_POST['submit']))
-  {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
+    header('location:logout.php');
+    exit;
+} else {
 
-$vid=$_GET['viewid'];
-    $bookingid=$_GET['bookingid'];
-    $status=$_POST['status'];
-   $remark=$_POST['remark'];
-  
-$sql= "update tblapplicat set Status=:status,Remark=:remark where ID=:vid";
-$query=$dbh->prepare($sql);
-$query->bindParam(':status',$status,PDO::PARAM_STR);
-$query->bindParam(':remark',$remark,PDO::PARAM_STR);
-$query->bindParam(':vid',$vid,PDO::PARAM_STR);
+if(isset($_POST['submit'])) {
+    $vid = isset($_GET['viewid']) ? $_GET['viewid'] : $_GET['appid'];
+    $status = $_POST['status'];
+    $remark = $_POST['remark'];
 
- $query->execute();
+    $sql = "UPDATE tbl_death_applications SET status=:status, verifier_remarks=:remark WHERE application_id=:vid";
+    $query = $dbh->prepare($sql);
+    $query->bindParam(':status', $status, PDO::PARAM_STR);
+    $query->bindParam(':remark', $remark, PDO::PARAM_STR);
+    $query->bindParam(':vid', $vid, PDO::PARAM_STR);
+    $query->execute();
 
-  $_SESSION['success_message'] = "Application status updated successfully";
-  header('location:all-death-application.php');
+    logAuditTrail($dbh, $_SESSION['OBCMSaid'], 'Update Death Application Status', 'tbl_death_applications', $vid, null, ['status' => $status, 'verifier_remarks' => $remark]);
+
+    $_SESSION['success_message'] = "Application status updated successfully";
+    header('location:all-death-application.php');
+    exit;
 }
 
-  ?>
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -161,7 +162,7 @@ $query->bindParam(':vid',$vid,PDO::PARAM_STR);
             font-size: 0.9rem;
         }
 
-        .status-verified {
+        .status-approved {
             background: var(--success-green);
             color: white;
         }
@@ -237,13 +238,49 @@ $query->bindParam(':vid',$vid,PDO::PARAM_STR);
             text-decoration: none;
         }
 
+        .doc-card {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .doc-card .doc-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .doc-card .doc-icon {
+            font-size: 1.5rem;
+            color: var(--primary-teal);
+        }
+
+        .doc-verified {
+            color: var(--success-green);
+            font-weight: 600;
+        }
+
+        .doc-unverified {
+            color: var(--warning-orange);
+            font-weight: 600;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--success-green);
+            border-color: var(--success-green);
+        }
+
         @media (max-width: 768px) {
             .detail-table th,
             .detail-table td {
                 padding: 0.75rem 0.5rem;
                 font-size: 0.9rem;
             }
-            
+
             .card-header h3 {
                 font-size: 1.1rem;
             }
@@ -279,12 +316,15 @@ $query->bindParam(':vid',$vid,PDO::PARAM_STR);
             </a>
 
             <?php
-            $vid=$_GET['viewid'];
-            $sql="SELECT tblapplicat.*,tbluser.FirstName,tbluser.LastName,tbluser.MobileNumber,tbluser.Address from  tblapplicat join  tbluser on tblapplicat.UserID=tbluser.ID where tblapplicat.ID=:vid";
-            $query = $dbh -> prepare($sql);
-            $query-> bindParam(':vid', $vid, PDO::PARAM_STR);
+            $vid = isset($_GET['viewid']) ? $_GET['viewid'] : $_GET['appid'];
+            $sql = "SELECT da.*, ue.first_name, ue.last_name, ue.email AS user_email, ue.mobile_number, ue.address AS user_address
+                    FROM tbl_death_applications da
+                    JOIN tbl_users_enhanced ue ON da.user_id = ue.id
+                    WHERE da.application_id = :vid";
+            $query = $dbh->prepare($sql);
+            $query->bindParam(':vid', $vid, PDO::PARAM_STR);
             $query->execute();
-            $results=$query->fetchAll(PDO::FETCH_OBJ);
+            $results = $query->fetchAll(PDO::FETCH_OBJ);
 
             if($query->rowCount() > 0) {
                 foreach($results as $row) {
@@ -294,94 +334,217 @@ $query->bindParam(':vid',$vid,PDO::PARAM_STR);
                 <div class="card-header">
                     <h3><i class="fas fa-file-alt me-2"></i>Death Certificate Application Details</h3>
                 </div>
-                
+
                 <div class="application-id">
-                    Application ID: <?php echo $row->ApplicationID; ?>
+                    Application ID: <?php echo htmlentities($row->application_id); ?>
                 </div>
 
                 <table class="table detail-table">
+                    <!-- Declarant Details -->
                     <tr>
                         <td colspan="4" class="section-header">
-                            <i class="fas fa-user me-2"></i>Applicant Information
+                            <i class="fas fa-user me-2"></i>Declarant Details
                         </td>
                     </tr>
                     <tr>
-                        <th><i class="fas fa-user me-2"></i>First Name</th>
-                        <td><?php echo $row->FirstName; ?></td>
-                        <th><i class="fas fa-user me-2"></i>Last Name</th>
-                        <td><?php echo $row->LastName; ?></td>
+                        <th><i class="fas fa-user me-2"></i>Registered User</th>
+                        <td><?php echo htmlentities($row->first_name . ' ' . $row->last_name); ?></td>
+                        <th><i class="fas fa-id-card me-2"></i>Declarant Name</th>
+                        <td><?php echo htmlentities($row->declarant_name); ?></td>
                     </tr>
                     <tr>
-                        <th><i class="fas fa-phone me-2"></i>Mobile Number</th>
-                        <td><?php echo $row->MobileNumber; ?></td>
-                        <th><i class="fas fa-map-marker-alt me-2"></i>Address</th>
-                        <td><?php echo $row->Address; ?></td>
+                        <th><i class="fas fa-people-arrows me-2"></i>Relationship to Deceased</th>
+                        <td><?php echo htmlentities($row->relationship_to_deceased); ?></td>
+                        <th><i class="fas fa-envelope me-2"></i>Declarant Email</th>
+                        <td><?php echo htmlentities($row->declarant_email); ?></td>
+                    </tr>
+                    <tr>
+                        <th><i class="fas fa-phone me-2"></i>Declarant Mobile</th>
+                        <td><?php echo htmlentities($row->declarant_mobile); ?></td>
+                        <th><i class="fas fa-id-badge me-2"></i>Declarant ID Number</th>
+                        <td><?php echo htmlentities($row->declarant_id_number); ?></td>
+                    </tr>
+                    <tr>
+                        <th><i class="fas fa-map-marker-alt me-2"></i>Declarant Address</th>
+                        <td colspan="3"><?php echo htmlentities($row->declarant_address); ?></td>
                     </tr>
 
+                    <!-- Deceased Details -->
                     <tr>
                         <td colspan="4" class="section-header">
-                            <i class="fas fa-skull me-2"></i>Death Certificate Details
+                            <i class="fas fa-user-slash me-2"></i>Deceased Details
                         </td>
                     </tr>
                     <tr>
-                        <th><i class="fas fa-user me-2"></i>Full Name of Deceased</th>
-                        <td><?php echo $row->FullName; ?></td>
-                        <th><i class="fas fa-venus-mars me-2"></i>Gender</th>
-                        <td><?php echo $row->Gender; ?></td>
+                        <th><i class="fas fa-user me-2"></i>Deceased Name</th>
+                        <td><?php echo htmlentities($row->deceased_name); ?></td>
+                        <th><i class="fas fa-venus-mars me-2"></i>Sex</th>
+                        <td><?php echo htmlentities($row->sex); ?></td>
                     </tr>
                     <tr>
                         <th><i class="fas fa-calendar me-2"></i>Date of Death</th>
-                        <td><?php echo $row->DateofBirth; ?></td>
-                        <th><i class="fas fa-map-marker-alt me-2"></i>Place of Death</th>
-                        <td><?php echo $row->PlaceofBirth; ?></td>
+                        <td><?php echo htmlentities($row->date_of_death); ?></td>
+                        <th><i class="fas fa-clock me-2"></i>Time of Death</th>
+                        <td><?php echo htmlentities($row->time_of_death); ?></td>
                     </tr>
                     <tr>
-                        <th><i class="fas fa-male me-2"></i>Father/Husband Name</th>
-                        <td><?php echo $row->NameofFather; ?></td>
-                        <th><i class="fas fa-home me-2"></i>Address at Time of Death</th>
-                        <td><?php echo $row->PermanentAdd; ?></td>
+                        <th><i class="fas fa-hospital me-2"></i>Place of Death</th>
+                        <td><?php echo htmlentities($row->place_of_death); ?></td>
+                        <th><i class="fas fa-hospital-alt me-2"></i>Hospital Name</th>
+                        <td><?php echo htmlentities($row->hospital_name); ?></td>
                     </tr>
                     <tr>
-                        <th><i class="fas fa-calendar-plus me-2"></i>Application Date</th>
-                        <td><?php echo $row->Dateofapply; ?></td>
-                        <th><i class="fas fa-info-circle me-2"></i>Status</th>
-                        <td>
-                            <?php 
-                            $status = $row->Status;
-                            if($status == "Verified") {
-                                echo '<span class="status-badge status-verified"><i class="fas fa-check-circle me-1"></i>Verified</span>';
-                            } elseif($status == "Rejected") {
-                                echo '<span class="status-badge status-rejected"><i class="fas fa-times-circle me-1"></i>Rejected</span>';
-                            } else {
-                                echo '<span class="status-badge status-pending"><i class="fas fa-clock me-1"></i>Pending Review</span>';
-                            }
-                            ?>
+                        <th><i class="fas fa-calendar-alt me-2"></i>Deceased Date of Birth</th>
+                        <td><?php echo htmlentities($row->deceased_dob); ?></td>
+                        <th><i class="fas fa-hourglass-half me-2"></i>Age at Death</th>
+                        <td><?php echo htmlentities($row->age_at_death); ?></td>
+                    </tr>
+                    <tr>
+                        <th><i class="fas fa-briefcase me-2"></i>Occupation</th>
+                        <td><?php echo htmlentities($row->occupation); ?></td>
+                        <th><i class="fas fa-ring me-2"></i>Marital Status</th>
+                        <td><?php echo htmlentities($row->marital_status); ?></td>
+                    </tr>
+
+                    <!-- Medical Details -->
+                    <tr>
+                        <td colspan="4" class="section-header">
+                            <i class="fas fa-notes-medical me-2"></i>Medical Details
                         </td>
                     </tr>
                     <tr>
-                        <th><i class="fas fa-comment me-2"></i>Admin Remarks</th>
+                        <th><i class="fas fa-heartbeat me-2"></i>Cause of Death</th>
+                        <td><?php echo htmlentities($row->cause_of_death); ?></td>
+                        <th><i class="fas fa-code me-2"></i>ICD Code</th>
+                        <td><?php echo htmlentities($row->icd_code); ?></td>
+                    </tr>
+                    <tr>
+                        <th><i class="fas fa-exclamation-circle me-2"></i>Manner of Death</th>
+                        <td><?php echo htmlentities($row->manner_of_death); ?></td>
+                        <th><i class="fas fa-gavel me-2"></i>Medico-Legal Case</th>
+                        <td><?php echo $row->is_medico_legal ? '<span class="text-danger fw-bold">Yes</span>' : 'No'; ?></td>
+                    </tr>
+                    <tr>
+                        <th><i class="fas fa-user-md me-2"></i>Attending Physician</th>
+                        <td><?php echo htmlentities($row->attending_physician); ?></td>
+                        <th><i class="fas fa-id-badge me-2"></i>Physician Registration</th>
+                        <td><?php echo htmlentities($row->physician_registration); ?></td>
+                    </tr>
+                    <?php if($row->is_medico_legal && $row->fir_number) { ?>
+                    <tr>
+                        <th><i class="fas fa-file-contract me-2"></i>FIR Number</th>
+                        <td colspan="3"><?php echo htmlentities($row->fir_number); ?></td>
+                    </tr>
+                    <?php } ?>
+
+                    <!-- Status and Tracking -->
+                    <tr>
+                        <td colspan="4" class="section-header">
+                            <i class="fas fa-clipboard-check me-2"></i>Status & Tracking
+                        </td>
+                    </tr>
+                    <tr>
+                        <th><i class="fas fa-calendar-plus me-2"></i>Application Date</th>
+                        <td><?php echo htmlentities($row->created_at); ?></td>
+                        <th><i class="fas fa-calendar-check me-2"></i>Submitted At</th>
+                        <td><?php echo htmlentities($row->submitted_at); ?></td>
+                    </tr>
+                    <tr>
+                        <th><i class="fas fa-info-circle me-2"></i>Status</th>
+                        <td>
+                            <?php
+                            $status = $row->status;
+                            if($status == "Approved" || $status == "Certificate Issued") {
+                                echo '<span class="status-badge status-approved"><i class="fas fa-check-circle me-1"></i>' . htmlentities($status) . '</span>';
+                            } elseif($status == "Rejected") {
+                                echo '<span class="status-badge status-rejected"><i class="fas fa-times-circle me-1"></i>Rejected</span>';
+                            } else {
+                                echo '<span class="status-badge status-pending"><i class="fas fa-clock me-1"></i>' . htmlentities($status) . '</span>';
+                            }
+                            ?>
+                        </td>
+                        <th><i class="fas fa-certificate me-2"></i>Certificate Number</th>
+                        <td><?php echo $row->certificate_number ? htmlentities($row->certificate_number) : '<em class="text-muted">Not yet issued</em>'; ?></td>
+                    </tr>
+                    <tr>
+                        <th><i class="fas fa-comment-dots me-2"></i>Verifier Remarks</th>
                         <td colspan="3">
-                            <?php 
-                            if($row->Status == "") {
+                            <?php
+                            if(empty($row->verifier_remarks)) {
                                 echo '<em class="text-muted">Application is under review</em>';
                             } else {
-                                echo htmlentities($row->Remark);
+                                echo htmlentities($row->verifier_remarks);
                             }
                             ?>
                         </td>
                     </tr>
                 </table>
+            </div>
 
-                <?php if ($status == "") { ?>
+            <!-- Documents Section -->
+            <div class="detail-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-folder-open me-2"></i>Uploaded Documents</h3>
+                </div>
+                <div class="p-3">
+                    <?php
+                    $docSql = "SELECT * FROM tbl_documents WHERE application_id = :appid AND application_type = 'Death' ORDER BY created_at DESC";
+                    $docQuery = $dbh->prepare($docSql);
+                    $docQuery->bindParam(':appid', $vid, PDO::PARAM_STR);
+                    $docQuery->execute();
+                    $documents = $docQuery->fetchAll(PDO::FETCH_OBJ);
+
+                    if(count($documents) > 0) {
+                        foreach($documents as $doc) {
+                    ?>
+                    <div class="doc-card" id="doc-<?php echo $doc->id; ?>">
+                        <div class="doc-info">
+                            <i class="fas fa-file-pdf doc-icon"></i>
+                            <div>
+                                <strong><?php echo htmlentities($doc->document_type); ?></strong><br>
+                                <small class="text-muted">
+                                    <?php echo htmlentities($doc->original_filename); ?> |
+                                    <?php echo round($doc->file_size / 1024, 1); ?> KB |
+                                    Uploaded: <?php echo htmlentities($doc->created_at); ?>
+                                </small>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <a href="<?php echo htmlentities($doc->file_path); ?>" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye me-1"></i>View
+                            </a>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input doc-verify-checkbox" type="checkbox"
+                                       data-doc-id="<?php echo $doc->id; ?>"
+                                       id="verify-<?php echo $doc->id; ?>"
+                                       <?php echo $doc->is_verified ? 'checked' : ''; ?>>
+                                <label class="form-check-label <?php echo $doc->is_verified ? 'doc-verified' : 'doc-unverified'; ?>"
+                                       for="verify-<?php echo $doc->id; ?>" id="verify-label-<?php echo $doc->id; ?>">
+                                    <?php echo $doc->is_verified ? 'Verified' : 'Unverified'; ?>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <?php
+                        }
+                    } else {
+                        echo '<p class="text-muted text-center py-3"><i class="fas fa-info-circle me-2"></i>No documents uploaded for this application.</p>';
+                    }
+                    ?>
+                </div>
+            </div>
+
+            <?php if($status == "Pending" || $status == "Under Review" || $status == "Draft") { ?>
+            <div class="detail-card">
                 <div class="action-section">
                     <button class="btn btn-action" data-bs-toggle="modal" data-bs-target="#actionModal">
                         <i class="fas fa-gavel me-2"></i>Take Action on Application
                     </button>
                 </div>
-                <?php } ?>
             </div>
+            <?php } ?>
 
-            <?php 
+            <?php
                 }
             }
             ?>
@@ -404,7 +567,7 @@ $query->bindParam(':vid',$vid,PDO::PARAM_STR);
                             <label for="remark" class="form-label">
                                 <i class="fas fa-comment me-2"></i>Administrative Remarks
                             </label>
-                            <textarea name="remark" id="remark" class="form-control" rows="4" 
+                            <textarea name="remark" id="remark" class="form-control" rows="4"
                                     placeholder="Enter detailed remarks about the application review..." required></textarea>
                         </div>
                         <div class="mb-3">
@@ -412,12 +575,8 @@ $query->bindParam(':vid',$vid,PDO::PARAM_STR);
                                 <i class="fas fa-flag me-2"></i>Application Status
                             </label>
                             <select name="status" id="status" class="form-select" required>
-                                <option value="Verified">
-                                    <i class="fas fa-check-circle"></i> Approve Application
-                                </option>
-                                <option value="Rejected">
-                                    <i class="fas fa-times-circle"></i> Reject Application
-                                </option>
+                                <option value="Approved">Approve Application</option>
+                                <option value="Rejected">Reject Application</option>
                             </select>
                         </div>
                     </div>
@@ -435,6 +594,35 @@ $query->bindParam(':vid',$vid,PDO::PARAM_STR);
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.querySelectorAll('.doc-verify-checkbox').forEach(function(checkbox) {
+        checkbox.addEventListener('change', function() {
+            var docId = this.getAttribute('data-doc-id');
+            var verified = this.checked ? 1 : 0;
+            var label = document.getElementById('verify-label-' + docId);
+
+            fetch('verify-document.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ document_id: docId, verified: verified })
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if(data.success) {
+                    label.textContent = verified ? 'Verified' : 'Unverified';
+                    label.className = 'form-check-label ' + (verified ? 'doc-verified' : 'doc-unverified');
+                } else {
+                    alert('Failed to update document verification: ' + (data.message || 'Unknown error'));
+                    checkbox.checked = !checkbox.checked;
+                }
+            })
+            .catch(function(err) {
+                alert('Error verifying document. Please try again.');
+                checkbox.checked = !checkbox.checked;
+            });
+        });
+    });
+    </script>
 </body>
 </html>
 <?php } ?>

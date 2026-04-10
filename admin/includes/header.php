@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
   } else{
 
@@ -57,7 +57,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                                 <div class="header-right-info">
                                     <ul class="nav navbar-nav mai-top-nav header-right-menu">
                                  <?php 
-                        $sql ="SELECT * from  tblapplication where Status is null ";
+                        $sql ="SELECT * FROM tbl_birth_applications WHERE status = 'Pending'";
 $query = $dbh -> prepare($sql);
 $query->execute();
 $totneworder=$query->rowCount();

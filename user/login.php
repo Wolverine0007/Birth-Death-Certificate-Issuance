@@ -4,24 +4,51 @@ error_reporting(0);
 include('includes/dbconnection.php');
 
 if(isset($_POST['login'])) {
-    $mobno = $_POST['mobno'];
-    $password = md5($_POST['password']);
-    
-    $sql = "SELECT ID FROM tbluser WHERE MobileNumber=:mobno and Password=:password";
+    $mobno = trim($_POST['mobno']);
+    $passwordInput = $_POST['password'];
+
+    // Fetch user by mobile number
+    $sql = "SELECT id, password_hash FROM tbl_users_enhanced WHERE mobile_number=:mobno";
     $query = $dbh->prepare($sql);
     $query->bindParam(':mobno', $mobno, PDO::PARAM_STR);
-    $query->bindParam(':password', $password, PDO::PARAM_STR);
     $query->execute();
-    $results = $query->fetchAll(PDO::FETCH_OBJ);
-    
+
     if($query->rowCount() > 0) {
-        foreach ($results as $result) {
-            $_SESSION['OBCMSuid'] = $result->ID;
+        $result = $query->fetch();
+        $authenticated = false;
+
+        // Try password_verify first (for new registrations)
+        if (password_verify($passwordInput, $result->password_hash)) {
+            $authenticated = true;
         }
-        $_SESSION['login'] = $_POST['mobno'];
-        echo "<script type='text/javascript'> document.location ='dashboard.php'; </script>";
+        // Fallback: check MD5 for migrated users
+        elseif (md5($passwordInput) === $result->password_hash) {
+            $authenticated = true;
+            // Auto-upgrade to bcrypt hash
+            $newHash = password_hash($passwordInput, PASSWORD_DEFAULT);
+            $updateSql = "UPDATE tbl_users_enhanced SET password_hash=:hash WHERE id=:id";
+            $updateQuery = $dbh->prepare($updateSql);
+            $updateQuery->execute([':hash' => $newHash, ':id' => $result->id]);
+        }
+
+        if ($authenticated) {
+            $_SESSION['OBCMSuid'] = $result->id;
+            $_SESSION['login'] = $mobno;
+
+            // Update last login
+            $dbh->prepare("UPDATE tbl_users_enhanced SET last_login_at=NOW(), last_login_ip=:ip, failed_login_attempts=0 WHERE id=:id")
+                ->execute([':ip' => $_SERVER['REMOTE_ADDR'] ?? null, ':id' => $result->id]);
+
+            logAuditTrail($dbh, $result->id, 'USER_LOGIN', 'tbl_users_enhanced', $result->id);
+            echo "<script type='text/javascript'> document.location ='dashboard.php'; </script>";
+        } else {
+            // Increment failed attempts
+            $dbh->prepare("UPDATE tbl_users_enhanced SET failed_login_attempts = failed_login_attempts + 1 WHERE id=:id")
+                ->execute([':id' => $result->id]);
+            echo "<script>alert('Invalid password. Please try again.');</script>";
+        }
     } else {
-        echo "<script>alert('Invalid Details');</script>";
+        echo "<script>alert('No account found with this mobile number.');</script>";
     }
 }
 ?>
@@ -72,22 +99,22 @@ if(isset($_POST['login'])) {
                 <h1>Citizen Login</h1>
                 <p>Access your birth and death certificate applications</p>
             </div>
-            
+
             <form method="POST">
                 <div class="form-group">
                     <label class="form-label required">Mobile Number</label>
                     <input type="tel" name="mobno" class="form-input" required placeholder="Enter your registered mobile number" pattern="[0-9]{10}">
                 </div>
-                
+
                 <div class="form-group">
                     <label class="form-label required">Password</label>
                     <input type="password" name="password" class="form-input" required placeholder="Enter your password">
                 </div>
-                
+
                 <div class="form-actions">
                     <button type="submit" name="login" class="btn btn-primary">Login</button>
                 </div>
-                
+
                 <div style="text-align: center; margin-top: 24px;">
                     <p>Don't have an account? <a href="register.php" style="color: var(--secondary-teal);">Register here</a></p>
                     <p><a href="forgot-password.php" style="color: var(--secondary-teal);">Forgot Password?</a></p>

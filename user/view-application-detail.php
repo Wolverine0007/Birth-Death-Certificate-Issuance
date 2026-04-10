@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
   } else{
 
@@ -110,7 +110,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                                          <?php
                                $vid=$_GET['viewid'];
 
-$sql="SELECT tblapplication.*,tbluser.FirstName,tbluser.LastName,tbluser.MobileNumber,tbluser.Address from  tblapplication join  tbluser on tblapplication.UserID=tbluser.ID where tblapplication.ID=:vid";
+$sql="SELECT ba.*, ba.child_name as FullName, ba.date_of_birth as DateofBirth, ba.sex as Gender, ba.place_of_birth as PlaceofBirth, ba.father_name as NameofFather, ba.applicant_address as PermanentAdd, ba.applicant_address as PostalAdd, ba.applicant_email as Email, ba.applicant_mobile as MobileNumber, ba.created_at as Dateofapply, ba.application_id as ApplicationID, ba.verifier_remarks as Remark, ue.first_name as FirstName, ue.last_name as LastName, ue.address as Address FROM tbl_birth_applications ba JOIN tbl_users_enhanced ue ON ba.user_id = ue.id WHERE ba.application_id=:vid";
 $query = $dbh -> prepare($sql);
 $query-> bindParam(':vid', $vid, PDO::PARAM_STR);
 $query->execute();

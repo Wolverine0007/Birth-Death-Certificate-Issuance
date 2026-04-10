@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
 } else {
 ?>
@@ -66,17 +66,17 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
         <?php
         $uid = $_SESSION['OBCMSuid'];
         
-        // Get verified birth certificates
-        $sql1 = "SELECT ApplicationID, FullName as Name, DateofBirth as Date, Dateofapply, 'Birth' as Type 
-                FROM tblapplication WHERE UserID=:uid AND Status='Verified' ORDER BY Dateofapply DESC";
+        // Get approved birth certificates
+        $sql1 = "SELECT application_id, child_name as Name, date_of_birth as Date, created_at as Dateofapply, 'Birth' as Type
+                FROM tbl_birth_applications WHERE user_id=:uid AND status='Approved' ORDER BY created_at DESC";
         $query1 = $dbh->prepare($sql1);
         $query1->bindParam(':uid', $uid, PDO::PARAM_STR);
         $query1->execute();
         $birth_certs = $query1->fetchAll(PDO::FETCH_OBJ);
-        
-        // Get verified death certificates
-        $sql2 = "SELECT ApplicationID, FullName as Name, DateofBirth as Date, Dateofapply, 'Death' as Type 
-                FROM tblapplicat WHERE UserID=:uid AND Status='Verified' ORDER BY Dateofapply DESC";
+
+        // Get approved death certificates
+        $sql2 = "SELECT application_id, deceased_name as Name, date_of_death as Date, created_at as Dateofapply, 'Death' as Type
+                FROM tbl_death_applications WHERE user_id=:uid AND status='Approved' ORDER BY created_at DESC";
         $query2 = $dbh->prepare($sql2);
         $query2->bindParam(':uid', $uid, PDO::PARAM_STR);
         $query2->execute();
@@ -86,7 +86,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
         
         if(count($all_certificates) > 0) {
             foreach($all_certificates as $cert) {
-                $cert_number = 'CERT/' . $cert->Type . '/' . date('Y') . '/' . substr($cert->ApplicationID, -6);
+                $cert_number = 'CERT/' . $cert->Type . '/' . date('Y') . '/' . substr($cert->application_id, -6);
         ?>
         
         <div class="certificate-card">
@@ -118,7 +118,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                 </div>
                 <div class="detail-item">
                     <div class="detail-label">Application ID</div>
-                    <div class="detail-value"><?php echo $cert->ApplicationID; ?></div>
+                    <div class="detail-value"><?php echo $cert->application_id; ?></div>
                 </div>
             </div>
             

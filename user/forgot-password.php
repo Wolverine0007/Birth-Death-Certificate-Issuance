@@ -7,8 +7,8 @@ if(isset($_POST['submit']))
   {
     $email=$_POST['email'];
 $mobile=$_POST['mobile'];
-$newpassword=md5($_POST['newpassword']);
-  $sql ="SELECT MobileNumber FROM tbluser WHERE MobileNumber=:mobile";
+$newpassword=password_hash($_POST['newpassword'], PASSWORD_DEFAULT);
+  $sql ="SELECT mobile_number as MobileNumber FROM tbl_users_enhanced WHERE mobile_number=:mobile";
 $query= $dbh -> prepare($sql);
 
 $query-> bindParam(':mobile', $mobile, PDO::PARAM_STR);
@@ -16,7 +16,7 @@ $query-> execute();
 $results = $query -> fetchAll(PDO::FETCH_OBJ);
 if($query -> rowCount() > 0)
 {
-$con="update tbluser set Password=:newpassword where MobileNumber=:mobile";
+$con="UPDATE tbl_users_enhanced SET password_hash=:newpassword WHERE mobile_number=:mobile";
 $chngpwd1 = $dbh->prepare($con);
 $chngpwd1-> bindParam(':email', $email, PDO::PARAM_STR);
 

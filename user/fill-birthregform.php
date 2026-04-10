@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
   } else{
        if(isset($_POST['submit']))
@@ -22,7 +22,10 @@ $email=$_POST['email'];
 $MIN = 100000000;
 $MAX = 999999999;
 $appnumber=mt_rand($MIN,$MAX);
-$ret="select DateofBirth from tblapplication where DateofBirth=:dob || NameofFather=:fname";
+$ret="SELECT date_of_birth FROM tbl_birth_applications WHERE date_of_birth=:dob AND father_name=:fname AND user_id=:checkuid";
+$query= $dbh -> prepare($ret);
+$query->bindParam(':checkuid',$uid,PDO::PARAM_INT);
+// Legacy duplicate check
  $query= $dbh -> prepare($ret);
 $query->bindParam(':dob',$dob,PDO::PARAM_STR);
 $query->bindParam(':fname',$fname,PDO::PARAM_STR);
@@ -33,7 +36,7 @@ $query-> execute();
 {
 
 
-$sql="insert into tblapplication(UserID,ApplicationID,DateofBirth,Gender,FullName,PlaceofBirth,NameofFather,PermanentAdd,PostalAdd,MobileNumber,Email)values(:uid,:appnumber,:dob,:gender,:fname,:pob,:fathername,:padd,:postaladd,:mobnumber,:email)";
+$sql="INSERT INTO tbl_birth_applications(user_id,application_id,date_of_birth,sex,child_name,place_of_birth,father_name,applicant_address,applicant_mobile,applicant_email,mother_name,mother_dob,relationship_to_child,applicant_name,registration_office,status,submitted_at) VALUES(:uid,:appnumber,:dob,:gender,:fname,:pob,:fathername,:padd,:mobnumber,:email,'Not provided','1900-01-01','Father',:fname,'Main Office','Pending',NOW())";
 $query=$dbh->prepare($sql);
 $query->bindParam(':uid',$uid,PDO::PARAM_STR);
 $query->bindParam(':appnumber',$appnumber,PDO::PARAM_STR);
@@ -47,7 +50,7 @@ $query->bindParam(':postaladd',$postaladd,PDO::PARAM_STR);
 $query->bindParam(':mobnumber',$mobnumber,PDO::PARAM_STR);
 $query->bindParam(':email',$email,PDO::PARAM_STR);
  $query->execute();
-$sd="insert into tbllog(UserID,ApplicationID,FullName)values(:uid,:appnumber,'Birth Record')";
+$sd="INSERT INTO tbl_audit_log(user_id,action,record_id) VALUES(:uid,'BIRTH_APPLICATION_SUBMITTED',:appnumber)";
 $log=$dbh->prepare($sd);
 $log->bindParam(':uid',$uid,PDO::PARAM_STR);
 $log->bindParam(':appnumber',$appnumber,PDO::PARAM_STR);

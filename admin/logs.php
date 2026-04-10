@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
 ?>
@@ -105,7 +105,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                 <h3>Activity Logs</h3>
                 <div>
                     <?php
-                    $total_sql = "SELECT COUNT(*) as total FROM tbllog";
+                    $total_sql = "SELECT COUNT(*) as total FROM tbl_audit_log";
                     $total_query = $dbh->prepare($total_sql);
                     $total_query->execute();
                     $total_count = $total_query->fetch(PDO::FETCH_OBJ)->total;
@@ -133,26 +133,26 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                         $params = [];
                         
                         if (isset($_GET['type']) && !empty($_GET['type'])) {
-                            $where_clause .= " AND FullName = :type";
+                            $where_clause .= " AND action LIKE :type";
                             $params[':type'] = $_GET['type'];
                         }
                         
                         if (isset($_GET['search']) && !empty($_GET['search'])) {
-                            $where_clause .= " AND ApplicationID LIKE :search";
+                            $where_clause .= " AND record_id LIKE :search";
                             $params[':search'] = '%' . $_GET['search'] . '%';
                         }
                         
                         if (isset($_GET['from_date']) && !empty($_GET['from_date'])) {
-                            $where_clause .= " AND DATE(Dateofapply) >= :from_date";
+                            $where_clause .= " AND DATE(created_at) >= :from_date";
                             $params[':from_date'] = $_GET['from_date'];
                         }
                         
                         if (isset($_GET['to_date']) && !empty($_GET['to_date'])) {
-                            $where_clause .= " AND DATE(Dateofapply) <= :to_date";
+                            $where_clause .= " AND DATE(created_at) <= :to_date";
                             $params[':to_date'] = $_GET['to_date'];
                         }
                         
-                        $sql = "SELECT * FROM tbllog $where_clause ORDER BY Dateofapply DESC LIMIT 100";
+                        $sql = "SELECT * FROM tbl_audit_log $where_clause ORDER BY created_at DESC LIMIT 100";
                         $query = $dbh->prepare($sql);
                         
                         foreach ($params as $key => $value) {
@@ -166,21 +166,21 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                         if($query->rowCount() > 0) {
                             foreach($results as $row) {
                                 $log_class = 'log-birth';
-                                if(strpos($row->FullName, 'Death') !== false) $log_class = 'log-death';
-                                if(strpos($row->FullName, 'Admin') !== false) $log_class = 'log-admin';
+                                if(strpos($row->action, 'Death') !== false) $log_class = 'log-death';
+                                if(strpos($row->action, 'Admin') !== false) $log_class = 'log-admin';
                         ?>
                         <tr>
                             <td><?php echo $cnt; ?></td>
                             <td>
-                                <strong><?php echo date('d-m-Y', strtotime($row->Dateofapply)); ?></strong><br>
-                                <span class="log-details"><?php echo date('H:i:s', strtotime($row->Dateofapply)); ?></span>
+                                <strong><?php echo date('d-m-Y', strtotime($row->created_at)); ?></strong><br>
+                                <span class="log-details"><?php echo date('H:i:s', strtotime($row->created_at)); ?></span>
                             </td>
                             <td>
-                                <strong>User #<?php echo $row->UserID; ?></strong><br>
+                                <strong>User #<?php echo $row->user_id; ?></strong><br>
                                 <span class="log-details">
                                     <?php 
                                     // Get user type
-                                    if($row->UserID > 1000) {
+                                    if($row->user_id > 1000) {
                                         echo "Admin User";
                                     } else {
                                         echo "Citizen";
@@ -188,20 +188,20 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                                     ?>
                                 </span>
                             </td>
-                            <td><strong><?php echo $row->ApplicationID; ?></strong></td>
-                            <td><span class="log-type <?php echo $log_class; ?>"><?php echo $row->FullName; ?></span></td>
+                            <td><strong><?php echo $row->record_id; ?></strong></td>
+                            <td><span class="log-type <?php echo $log_class; ?>"><?php echo $row->action; ?></span></td>
                             <td>
                                 <?php 
-                                if(strpos($row->FullName, 'Birth') !== false) {
+                                if(strpos($row->action, 'Birth') !== false) {
                                     echo "New birth certificate application submitted";
-                                } elseif(strpos($row->FullName, 'Death') !== false) {
+                                } elseif(strpos($row->action, 'Death') !== false) {
                                     echo "New death certificate application submitted";
                                 } else {
                                     echo "Administrative action performed";
                                 }
                                 ?>
                                 <br>
-                                <span class="log-details">Application ID: <?php echo $row->ApplicationID; ?></span>
+                                <span class="log-details">Application ID: <?php echo $row->record_id; ?></span>
                             </td>
                         </tr>
                         <?php $cnt++; } } else { ?>
@@ -222,7 +222,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
             </div>
             <div style="background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center;">
                 <?php
-                $today_sql = "SELECT COUNT(*) as count FROM tbllog WHERE DATE(Dateofapply) = CURDATE()";
+                $today_sql = "SELECT COUNT(*) as count FROM tbl_audit_log WHERE DATE(created_at) = CURDATE()";
                 $today_query = $dbh->prepare($today_sql);
                 $today_query->execute();
                 $today_count = $today_query->fetch(PDO::FETCH_OBJ)->count;
@@ -232,7 +232,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
             </div>
             <div style="background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center;">
                 <?php
-                $birth_sql = "SELECT COUNT(*) as count FROM tbllog WHERE FullName LIKE '%Birth%'";
+                $birth_sql = "SELECT COUNT(*) as count FROM tbl_audit_log WHERE action LIKE '%BIRTH%'";
                 $birth_query = $dbh->prepare($birth_sql);
                 $birth_query->execute();
                 $birth_count = $birth_query->fetch(PDO::FETCH_OBJ)->count;
@@ -242,7 +242,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
             </div>
             <div style="background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center;">
                 <?php
-                $death_sql = "SELECT COUNT(*) as count FROM tbllog WHERE FullName LIKE '%Death%'";
+                $death_sql = "SELECT COUNT(*) as count FROM tbl_audit_log WHERE action LIKE '%DEATH%'";
                 $death_query = $dbh->prepare($death_sql);
                 $death_query->execute();
                 $death_count = $death_query->fetch(PDO::FETCH_OBJ)->count;

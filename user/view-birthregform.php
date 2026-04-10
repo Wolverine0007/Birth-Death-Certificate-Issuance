@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
   } else{
 
@@ -131,7 +131,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                                              
                                               <?php
                                             $uid= $_SESSION['OBCMSuid'];
-$sql="SELECT * from tblapplication where UserID=:uid";
+$sql="SELECT application_id as ApplicationID, child_name as FullName, date_of_birth as DateofBirth, sex as Gender, place_of_birth as PlaceofBirth, father_name as NameofFather, applicant_address as PermanentAdd, applicant_mobile as MobileNumber, applicant_email as Email, status as Status, verifier_remarks as Remark, created_at as Dateofapply FROM tbl_birth_applications WHERE user_id=:uid";
 
 $query = $dbh -> prepare($sql);
 $query-> bindParam(':uid', $uid, PDO::PARAM_STR);

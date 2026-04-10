@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
   } else{
 
@@ -137,9 +137,11 @@ $tdate=$_POST['todate'];
                                              
                                               <?php
                                           
-$sql="SELECT * from tblapplication where date(Dateofapply) between '$fdate' and '$tdate'";
+$sql="SELECT application_id as ApplicationID, child_name as FullName, applicant_mobile as MobileNumber, father_name as NameofFather, status as Status, id as ID FROM tbl_birth_applications WHERE DATE(created_at) BETWEEN :fdate AND :tdate";
 
 $query = $dbh -> prepare($sql);
+$query->bindParam(':fdate', $fdate, PDO::PARAM_STR);
+$query->bindParam(':tdate', $tdate, PDO::PARAM_STR);
 $query->execute();
 $results=$query->fetchAll(PDO::FETCH_OBJ);
 
@@ -161,7 +163,7 @@ foreach($results as $row)
 <?php } else { ?>                  <td><?php  echo htmlentities($row->Status);?>
                   </td>
                   <?php } ?>
-                                                    <td class="datatable-ct"><a href="view-application-detail.php?viewid=<?php echo htmlentities ($row->ID);?>"><i class="fa fa-eye" aria-hidden="true"></i></a>
+                                                    <td class="datatable-ct"><a href="view-application-detail.php?appid=<?php echo htmlentities($row->ApplicationID);?>"><i class="fa fa-eye" aria-hidden="true"></i></a>
                                                     </td>
                                                 </tr>
                                              <?php $cnt=$cnt+1;}} ?>  

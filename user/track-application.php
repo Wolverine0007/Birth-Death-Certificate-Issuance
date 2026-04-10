@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSuid']==0)) {
+if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
 } else {
 ?>
@@ -56,17 +56,17 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
         $appid = $_GET['appid'] ?? '';
         if($appid) {
             // Check birth applications
-            $sql = "SELECT b.*, u.FirstName, u.LastName FROM tblapplication b JOIN tbluser u ON b.UserID = u.ID WHERE b.ApplicationID = :appid AND b.UserID = :uid";
+            $sql = "SELECT b.*, u.first_name, u.last_name FROM tbl_birth_applications b JOIN tbl_users_enhanced u ON b.user_id = u.id WHERE b.application_id = :appid AND b.user_id = :uid";
             $query = $dbh->prepare($sql);
             $query->bindParam(':appid', $appid, PDO::PARAM_STR);
             $query->bindParam(':uid', $_SESSION['OBCMSuid'], PDO::PARAM_STR);
             $query->execute();
             $result = $query->fetch(PDO::FETCH_OBJ);
             $type = 'Birth';
-            
+
             if(!$result) {
                 // Check death applications
-                $sql = "SELECT d.*, u.FirstName, u.LastName FROM tblapplicat d JOIN tbluser u ON d.UserID = u.ID WHERE d.ApplicationID = :appid AND d.UserID = :uid";
+                $sql = "SELECT d.*, u.first_name, u.last_name FROM tbl_death_applications d JOIN tbl_users_enhanced u ON d.user_id = u.id WHERE d.application_id = :appid AND d.user_id = :uid";
                 $query = $dbh->prepare($sql);
                 $query->bindParam(':appid', $appid, PDO::PARAM_STR);
                 $query->bindParam(':uid', $_SESSION['OBCMSuid'], PDO::PARAM_STR);
@@ -76,12 +76,12 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
             }
             
             if($result) {
-                $status = $result->Status ?: 'Pending';
+                $status = $result->status ?: 'Pending';
         ?>
         
         <div class="track-card">
             <h2>Application Status Tracker</h2>
-            <p><strong>Application ID:</strong> <?php echo $result->ApplicationID; ?></p>
+            <p><strong>Application ID:</strong> <?php echo $result->application_id; ?></p>
             <p><strong>Type:</strong> <?php echo $type; ?> Certificate</p>
             
             <!-- Status Timeline -->
@@ -93,10 +93,10 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                 </div>
                 <div class="timeline-step <?php echo ($status != 'Pending') ? 'active' : 'pending'; ?>">
                     <div class="step-circle">2</div>
-                    <div class="step-line <?php echo ($status == 'Verified') ? 'active' : ''; ?>"></div>
+                    <div class="step-line <?php echo ($status == 'Approved') ? 'active' : ''; ?>"></div>
                     <p>Under Review</p>
                 </div>
-                <div class="timeline-step <?php echo ($status == 'Verified') ? 'active' : (($status == 'Rejected') ? 'rejected' : ''); ?>">
+                <div class="timeline-step <?php echo ($status == 'Approved') ? 'active' : (($status == 'Rejected') ? 'rejected' : ''); ?>">
                     <div class="step-circle">3</div>
                     <p><?php echo ($status == 'Rejected') ? 'Rejected' : 'Completed'; ?></p>
                 </div>
@@ -105,7 +105,7 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
             <!-- Current Status -->
             <div style="text-align: center; margin: 24px 0;">
                 <h3>Current Status: 
-                    <?php if($status == 'Verified') { ?>
+                    <?php if($status == 'Approved') { ?>
                         <span class="status-badge status-verified">Approved</span>
                     <?php } elseif($status == 'Rejected') { ?>
                         <span class="status-badge status-rejected">Rejected</span>
@@ -121,28 +121,28 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
             <table class="detail-table">
                 <tr>
                     <th>Applicant Name</th>
-                    <td><?php echo $result->FirstName . ' ' . $result->LastName; ?></td>
+                    <td><?php echo $result->first_name . ' ' . $result->last_name; ?></td>
                 </tr>
                 <tr>
                     <th><?php echo $type == 'Birth' ? 'Child Name' : 'Deceased Name'; ?></th>
-                    <td><?php echo $result->FullName; ?></td>
+                    <td><?php echo $type == 'Birth' ? $result->child_name : $result->deceased_name; ?></td>
                 </tr>
                 <tr>
                     <th><?php echo $type == 'Birth' ? 'Date of Birth' : 'Date of Death'; ?></th>
-                    <td><?php echo date('d-m-Y', strtotime($result->DateofBirth)); ?></td>
+                    <td><?php echo date('d-m-Y', strtotime($type == 'Birth' ? $result->date_of_birth : $result->date_of_death)); ?></td>
                 </tr>
                 <tr>
                     <th><?php echo $type == 'Birth' ? 'Place of Birth' : 'Place of Death'; ?></th>
-                    <td><?php echo $result->PlaceofBirth; ?></td>
+                    <td><?php echo $type == 'Birth' ? $result->place_of_birth : $result->place_of_death; ?></td>
                 </tr>
                 <tr>
                     <th>Application Date</th>
-                    <td><?php echo date('d-m-Y', strtotime($result->Dateofapply)); ?></td>
+                    <td><?php echo date('d-m-Y', strtotime($result->created_at)); ?></td>
                 </tr>
                 <tr>
                     <th>Status</th>
                     <td>
-                        <?php if($status == 'Verified') { ?>
+                        <?php if($status == 'Approved') { ?>
                             <span class="status-badge status-verified">Approved - Certificate Ready</span>
                         <?php } elseif($status == 'Rejected') { ?>
                             <span class="status-badge status-rejected">Application Rejected</span>
@@ -151,17 +151,17 @@ if (strlen($_SESSION['OBCMSuid']==0)) {
                         <?php } ?>
                     </td>
                 </tr>
-                <?php if($result->Remark) { ?>
+                <?php if($result->remark) { ?>
                 <tr>
                     <th>Admin Remarks</th>
-                    <td><?php echo htmlentities($result->Remark); ?></td>
+                    <td><?php echo htmlentities($result->remark); ?></td>
                 </tr>
                 <?php } ?>
             </table>
-            
-            <?php if($status == 'Verified') { ?>
+
+            <?php if($status == 'Approved') { ?>
             <div style="text-align: center; margin-top: 24px;">
-                <a href="download-certificate.php?appid=<?php echo $result->ApplicationID; ?>&type=<?php echo strtolower($type); ?>" class="btn btn-primary">
+                <a href="download-certificate.php?appid=<?php echo $result->application_id; ?>&type=<?php echo strtolower($type); ?>" class="btn btn-primary">
                     Download Certificate
                 </a>
             </div>

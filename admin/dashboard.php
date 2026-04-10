@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
 ?>
@@ -75,26 +75,26 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
         <div class="stats-grid">
             <?php
             // Get statistics
-            $sql_birth_total = "SELECT COUNT(*) as count FROM tblapplication";
+            $sql_birth_total = "SELECT COUNT(*) as count FROM tbl_birth_applications";
             $query_birth_total = $dbh->prepare($sql_birth_total);
             $query_birth_total->execute();
             $birth_total = $query_birth_total->fetch(PDO::FETCH_OBJ)->count;
-            
-            $sql_death_total = "SELECT COUNT(*) as count FROM tblapplicat";
+
+            $sql_death_total = "SELECT COUNT(*) as count FROM tbl_death_applications";
             $query_death_total = $dbh->prepare($sql_death_total);
             $query_death_total->execute();
             $death_total = $query_death_total->fetch(PDO::FETCH_OBJ)->count;
-            
-            $sql_pending = "SELECT 
-                (SELECT COUNT(*) FROM tblapplication WHERE Status IS NULL OR Status = '') + 
-                (SELECT COUNT(*) FROM tblapplicat WHERE Status IS NULL OR Status = '') as count";
+
+            $sql_pending = "SELECT
+                (SELECT COUNT(*) FROM tbl_birth_applications WHERE status='Pending') +
+                (SELECT COUNT(*) FROM tbl_death_applications WHERE status='Pending') as count";
             $query_pending = $dbh->prepare($sql_pending);
             $query_pending->execute();
             $pending_total = $query_pending->fetch(PDO::FETCH_OBJ)->count;
-            
-            $sql_approved = "SELECT 
-                (SELECT COUNT(*) FROM tblapplication WHERE Status = 'Verified') + 
-                (SELECT COUNT(*) FROM tblapplicat WHERE Status = 'Verified') as count";
+
+            $sql_approved = "SELECT
+                (SELECT COUNT(*) FROM tbl_birth_applications WHERE status='Approved') +
+                (SELECT COUNT(*) FROM tbl_death_applications WHERE status='Approved') as count";
             $query_approved = $dbh->prepare($sql_approved);
             $query_approved->execute();
             $approved_total = $query_approved->fetch(PDO::FETCH_OBJ)->count;
@@ -150,15 +150,15 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                     </thead>
                     <tbody>
                         <?php
-                        $sql = "SELECT b.ApplicationID, 'Birth' as Type, u.FirstName as ApplicantName, b.FullName as ChildName, b.Dateofapply, b.Status 
-                                FROM tblapplication b 
-                                JOIN tbluser u ON b.UserID = u.ID 
-                                WHERE b.Status IS NULL OR b.Status = '' OR b.Status = 'Pending'
-                                UNION ALL 
-                                SELECT d.ApplicationID, 'Death' as Type, u.FirstName as ApplicantName, d.FullName as DeceasedName, d.Dateofapply, d.Status 
-                                FROM tblapplicat d 
-                                JOIN tbluser u ON d.UserID = u.ID 
-                                WHERE d.Status IS NULL OR d.Status = '' OR d.Status = 'Pending'
+                        $sql = "SELECT b.application_id as ApplicationID, 'Birth' as Type, u.first_name as ApplicantName, b.child_name as ChildName, b.created_at as Dateofapply, b.status as Status
+                                FROM tbl_birth_applications b
+                                JOIN tbl_users_enhanced u ON b.user_id = u.id
+                                WHERE b.status='Pending'
+                                UNION ALL
+                                SELECT d.application_id as ApplicationID, 'Death' as Type, u.first_name as ApplicantName, d.deceased_name as DeceasedName, d.created_at as Dateofapply, d.status as Status
+                                FROM tbl_death_applications d
+                                JOIN tbl_users_enhanced u ON d.user_id = u.id
+                                WHERE d.status='Pending'
                                 ORDER BY Dateofapply DESC LIMIT 10";
                         $query = $dbh->prepare($sql);
                         $query->execute();
@@ -168,7 +168,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                             foreach($results as $row) {
                                 $status = $row->Status ?: 'Pending';
                                 $status_class = 'status-pending';
-                                if($status == 'Verified') $status_class = 'status-verified';
+                                if($status == 'Approved') $status_class = 'status-verified';
                                 if($status == 'Rejected') $status_class = 'status-rejected';
                         ?>
                         <tr>
@@ -181,7 +181,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                                 <button class="action-btn btn-view" onclick="viewApplication('<?php echo $row->ApplicationID; ?>', '<?php echo $row->Type; ?>')">
                                     <i class="fas fa-eye"></i> View
                                 </button>
-                                <button class="action-btn btn-approve" onclick="updateStatus('<?php echo $row->ApplicationID; ?>', '<?php echo $row->Type; ?>', 'Verified')">
+                                <button class="action-btn btn-approve" onclick="updateStatus('<?php echo $row->ApplicationID; ?>', '<?php echo $row->Type; ?>', 'Approved')">
                                     <i class="fas fa-check"></i> Approve
                                 </button>
                                 <button class="action-btn btn-reject" onclick="updateStatus('<?php echo $row->ApplicationID; ?>', '<?php echo $row->Type; ?>', 'Rejected')">
@@ -207,7 +207,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
             <div id="modalContent"></div>
             <div style="margin-top: 24px;">
                 <textarea id="remarks" placeholder="Enter remarks (optional)" style="width: 100%; padding: 12px; border: 1px solid var(--light-gray); border-radius: 6px; margin-bottom: 16px;" rows="3"></textarea>
-                <button onclick="submitReview('Verified')" class="btn btn-primary" style="margin-right: 12px;">Approve</button>
+                <button onclick="submitReview('Approved')" class="btn btn-primary" style="margin-right: 12px;">Approve</button>
                 <button onclick="submitReview('Rejected')" class="btn btn-secondary" style="margin-right: 12px;">Reject</button>
                 <button onclick="closeModal()" class="btn btn-outline">Cancel</button>
             </div>

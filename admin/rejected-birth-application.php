@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
 ?>
@@ -97,7 +97,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                 <h3>Rejected Birth Applications</h3>
                 <div>
                     <?php
-                    $total_sql = "SELECT COUNT(*) as total FROM tblapplication WHERE Status='Rejected'";
+                    $total_sql = "SELECT COUNT(*) as total FROM tbl_birth_applications WHERE status='Rejected'";
                     $total_query = $dbh->prepare($total_sql);
                     $total_query->execute();
                     $total_count = $total_query->fetch(PDO::FETCH_OBJ)->total;
@@ -123,25 +123,25 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                     <tbody>
                         <?php
                         // Build query based on filters
-                        $where_clause = "WHERE Status='Rejected'";
+                        $where_clause = "WHERE status='Rejected'";
                         $params = [];
-                        
+
                         if (isset($_GET['search']) && !empty($_GET['search'])) {
-                            $where_clause .= " AND ApplicationID LIKE :search";
+                            $where_clause .= " AND application_id LIKE :search";
                             $params[':search'] = '%' . $_GET['search'] . '%';
                         }
-                        
+
                         if (isset($_GET['from_date']) && !empty($_GET['from_date'])) {
-                            $where_clause .= " AND DATE(Dateofapply) >= :from_date";
+                            $where_clause .= " AND DATE(created_at) >= :from_date";
                             $params[':from_date'] = $_GET['from_date'];
                         }
-                        
+
                         if (isset($_GET['to_date']) && !empty($_GET['to_date'])) {
-                            $where_clause .= " AND DATE(Dateofapply) <= :to_date";
+                            $where_clause .= " AND DATE(created_at) <= :to_date";
                             $params[':to_date'] = $_GET['to_date'];
                         }
-                        
-                        $sql = "SELECT * FROM tblapplication $where_clause ORDER BY UpdationDate DESC";
+
+                        $sql = "SELECT * FROM tbl_birth_applications $where_clause ORDER BY updated_at DESC";
                         $query = $dbh->prepare($sql);
                         
                         foreach ($params as $key => $value) {
@@ -157,19 +157,19 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                         ?>
                         <tr>
                             <td><?php echo $cnt; ?></td>
-                            <td><strong><?php echo $row->ApplicationID; ?></strong></td>
-                            <td><?php echo $row->FullName; ?></td>
-                            <td><?php echo date('d-m-Y', strtotime($row->DateofBirth)); ?></td>
-                            <td><?php echo $row->NameofFather; ?></td>
-                            <td><?php echo date('d-m-Y', strtotime($row->Dateofapply)); ?></td>
-                            <td class="remarks-cell" title="<?php echo $row->Remark; ?>">
-                                <?php echo $row->Remark ?: 'No reason provided'; ?>
+                            <td><strong><?php echo $row->application_id; ?></strong></td>
+                            <td><?php echo $row->child_name; ?></td>
+                            <td><?php echo date('d-m-Y', strtotime($row->date_of_birth)); ?></td>
+                            <td><?php echo $row->father_name; ?></td>
+                            <td><?php echo date('d-m-Y', strtotime($row->created_at)); ?></td>
+                            <td class="remarks-cell" title="<?php echo $row->remark; ?>">
+                                <?php echo $row->remark ?: 'No reason provided'; ?>
                             </td>
                             <td>
-                                <a href="view-application-detail.php?appid=<?php echo $row->ApplicationID; ?>" class="action-btn btn-view">
+                                <a href="view-application-detail.php?appid=<?php echo $row->application_id; ?>" class="action-btn btn-view">
                                     <i class="fas fa-eye"></i> View
                                 </a>
-                                <button class="action-btn btn-reconsider" onclick="reconsiderApplication('<?php echo $row->ApplicationID; ?>')">
+                                <button class="action-btn btn-reconsider" onclick="reconsiderApplication('<?php echo $row->application_id; ?>')">
                                     <i class="fas fa-redo"></i> Reconsider
                                 </button>
                             </td>
@@ -192,7 +192,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
             </div>
             <div style="background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center;">
                 <?php
-                $today_sql = "SELECT COUNT(*) as count FROM tblapplication WHERE Status='Rejected' AND DATE(UpdationDate) = CURDATE()";
+                $today_sql = "SELECT COUNT(*) as count FROM tbl_birth_applications WHERE status='Rejected' AND DATE(updated_at) = CURDATE()";
                 $today_query = $dbh->prepare($today_sql);
                 $today_query->execute();
                 $today_count = $today_query->fetch(PDO::FETCH_OBJ)->count;
@@ -202,7 +202,7 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
             </div>
             <div style="background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center;">
                 <?php
-                $month_sql = "SELECT COUNT(*) as count FROM tblapplication WHERE Status='Rejected' AND MONTH(UpdationDate) = MONTH(CURDATE()) AND YEAR(UpdationDate) = YEAR(CURDATE())";
+                $month_sql = "SELECT COUNT(*) as count FROM tbl_birth_applications WHERE status='Rejected' AND MONTH(updated_at) = MONTH(CURDATE()) AND YEAR(updated_at) = YEAR(CURDATE())";
                 $month_query = $dbh->prepare($month_sql);
                 $month_query->execute();
                 $month_count = $month_query->fetch(PDO::FETCH_OBJ)->count;

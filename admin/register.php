@@ -8,15 +8,15 @@ if(isset($_POST['submit']))
     $lname=$_POST['lname'];
     $mobno=$_POST['mobno'];
     $add=$_POST['address'];
-    $password=md5($_POST['password']);
-    $ret="select MobileNumber from tbluser where MobileNumber=:mobno";
+    $password=password_hash($_POST['password'], PASSWORD_DEFAULT);
+    $ret="SELECT mobile_number FROM tbl_users_enhanced WHERE mobile_number=:mobno";
     $query= $dbh -> prepare($ret);
     $query-> bindParam(':mobno', $mobno, PDO::PARAM_STR);
     $query-> execute();
     $results = $query -> fetchAll(PDO::FETCH_OBJ);
 if($query -> rowCount() == 0)
 {
-$sql="Insert Into tbluser(FirstName,LastName,MobileNumber,Address,Password)Values(:fname,:lname,:mobno,:add,:password)";
+$sql="INSERT INTO tbl_users_enhanced(first_name,last_name,mobile_number,address,password_hash,email) VALUES(:fname,:lname,:mobno,:add,:password,CONCAT('user_',UNIX_TIMESTAMP(),'@placeholder.local'))";
 $query = $dbh->prepare($sql);
 $query->bindParam(':fname',$fname,PDO::PARAM_STR);
 $query->bindParam(':lname',$lname,PDO::PARAM_STR);

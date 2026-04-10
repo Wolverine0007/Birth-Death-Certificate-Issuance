@@ -7,15 +7,15 @@ if(isset($_GET['id']) && isset($_GET['type'])) {
     $type = $_GET['type'];
     
     if($type == 'Birth') {
-        $sql = "SELECT b.*, u.FirstName, u.LastName, u.MobileNumber, u.Address 
-                FROM tblapplication b 
-                JOIN tbluser u ON b.UserID = u.ID 
-                WHERE b.ApplicationID = :appid";
+        $sql = "SELECT b.*, b.child_name as FullName, b.date_of_birth as DateofBirth, b.sex as Gender, b.place_of_birth as PlaceofBirth, b.father_name as NameofFather, b.applicant_address as PermanentAdd, b.applicant_mobile as MobileNumber, b.applicant_email as Email, b.application_id as ApplicationID, b.status as Status, b.verifier_remarks as Remark, b.created_at as Dateofapply, u.first_name as FirstName, u.last_name as LastName, u.address as Address
+                FROM tbl_birth_applications b
+                JOIN tbl_users_enhanced u ON b.user_id = u.id
+                WHERE b.application_id = :appid";
     } else {
-        $sql = "SELECT d.*, u.FirstName, u.LastName, u.MobileNumber, u.Address 
-                FROM tblapplicat d 
-                JOIN tbluser u ON d.UserID = u.ID 
-                WHERE d.ApplicationID = :appid";
+        $sql = "SELECT d.*, d.deceased_name as FullName, d.date_of_death as DateofBirth, d.sex as Gender, d.place_of_death as PlaceofBirth, d.declarant_name as NameofFather, d.declarant_address as PermanentAdd, d.declarant_mobile as MobileNumber, d.declarant_email as Email, d.application_id as ApplicationID, d.status as Status, d.verifier_remarks as Remark, d.created_at as Dateofapply, u.first_name as FirstName, u.last_name as LastName, u.address as Address
+                FROM tbl_death_applications d
+                JOIN tbl_users_enhanced u ON d.user_id = u.id
+                WHERE d.application_id = :appid";
     }
     
     $query = $dbh->prepare($sql);

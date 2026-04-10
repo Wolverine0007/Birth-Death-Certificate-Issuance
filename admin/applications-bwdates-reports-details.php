@@ -2,7 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if (strlen($_SESSION['OBCMSaid']==0)) {
+if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
   } else{
 
@@ -137,9 +137,11 @@ $tdate=$_POST['todate'];
                                              
                                               <?php
                                           
-$sql="SELECT * from tblapplicat where date(Dateofapply) between '$fdate' and '$tdate'";
+$sql="SELECT application_id as ApplicationID, deceased_name as FullName, declarant_mobile as MobileNumber, declarant_name as NameofFather, status as Status, id as ID FROM tbl_death_applications WHERE DATE(created_at) BETWEEN :fdate AND :tdate";
 
 $query = $dbh -> prepare($sql);
+$query->bindParam(':fdate', $fdate, PDO::PARAM_STR);
+$query->bindParam(':tdate', $tdate, PDO::PARAM_STR);
 $query->execute();
 $results=$query->fetchAll(PDO::FETCH_OBJ);
 
