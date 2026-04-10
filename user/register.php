@@ -1,240 +1,152 @@
-<?php 
+<?php
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
-if(isset($_POST['submit']))
-  {
-    $fname=$_POST['fname'];
-    $lname=$_POST['lname'];
-    $mobno=$_POST['mobno'];
-    $add=$_POST['address'];
-    $password=md5($_POST['password']);
-    $ret="select MobileNumber from tbluser where MobileNumber=:mobno";
-    $query= $dbh -> prepare($ret);
-    $query-> bindParam(':mobno', $mobno, PDO::PARAM_STR);
-    $query-> execute();
-    $results = $query -> fetchAll(PDO::FETCH_OBJ);
-if($query -> rowCount() == 0)
-{
-$sql="Insert Into tbluser(FirstName,LastName,MobileNumber,Address,Password)Values(:fname,:lname,:mobno,:add,:password)";
-$query = $dbh->prepare($sql);
-$query->bindParam(':fname',$fname,PDO::PARAM_STR);
-$query->bindParam(':lname',$lname,PDO::PARAM_STR);
-$query->bindParam(':mobno',$mobno,PDO::PARAM_INT);
-$query->bindParam(':add',$add,PDO::PARAM_STR);
 
-$query->bindParam(':password',$password,PDO::PARAM_STR);
-$query->execute();
-$lastInsertId = $dbh->lastInsertId();
-if($lastInsertId)
-{
-
-echo "<script>alert('You have signup  Succesfully');</script>";
-}
-else
-{
-
-echo "<script>alert('Something went wrong.Please try again');</script>";
-}
-}
- else
-{
-
-echo "<script>alert('This Mobile Number already exist. Please try again');</script>";
-}
-}
-
-
-?>
-<!doctype html>
-<html class="no-js" lang="en">
-
-<head>
+if(isset($_POST['submit'])) {
+    $fname = $_POST['fname'];
+    $lname = $_POST['lname'];
+    $mobno = $_POST['mobno'];
+    $address = $_POST['address'];
+    $password = md5($_POST['password']);
     
-    <title>Register | Online Birth Certificate Management System</title>
-   
-		
-    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i,800" rel="stylesheet">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/bootstrap.min.css">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/font-awesome.min.css">
-    <!-- adminpro icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/adminpro-custon-icon.css">
-    <!-- meanmenu icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/meanmenu.min.css">
-    <!-- mCustomScrollbar CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/jquery.mCustomScrollbar.min.css">
-    <!-- animate CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/animate.css">
-    <!-- normalize CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/normalize.css">
-    <!-- style CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/form.css">
-    <!-- style CSS
-		============================================ -->
-    <link rel="stylesheet" href="style.css">
-    <!-- responsive CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/responsive.css">
-    <!-- modernizr JS
-		============================================ -->
-    <script src="js/vendor/modernizr-2.8.3.min.js"></script>
-</head>
+    $ret = "SELECT MobileNumber FROM tbluser WHERE MobileNumber=:mobno";
+    $query = $dbh->prepare($ret);
+    $query->bindParam(':mobno', $mobno, PDO::PARAM_STR);
+    $query->execute();
+    
+    if($query->rowCount() == 0) {
+        $sql = "INSERT INTO tbluser(FirstName,LastName,MobileNumber,Address,Password) VALUES(:fname,:lname,:mobno,:address,:password)";
+        $query = $dbh->prepare($sql);
+        $query->bindParam(':fname', $fname, PDO::PARAM_STR);
+        $query->bindParam(':lname', $lname, PDO::PARAM_STR);
+        $query->bindParam(':mobno', $mobno, PDO::PARAM_STR);
+        $query->bindParam(':address', $address, PDO::PARAM_STR);
+        $query->bindParam(':password', $password, PDO::PARAM_STR);
+        $query->execute();
+        
+        $LastInsertId = $dbh->lastInsertId();
+        if ($LastInsertId > 0) {
+            echo '<script>alert("Registration successful. Please login with your credentials."); window.location.href="login.php";</script>';
+        } else {
+            echo '<script>alert("Something went wrong. Please try again.");</script>';
+        }
+    } else {
+        echo '<script>alert("Mobile number already exists. Please try with different number.");</script>';
+    }
+}
+?>
 
-<body class="materialdesign">
-  
-    <div class="wrapper-pro">
-   
-            <!-- Register Start-->
-            <div class="login-form-area mg-t-30 mg-b-15">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-lg-3"></div>
-                        <form class="adminpro-form" method="post">
-                            <div class="col-lg-6">
-                                <div class="login-bg">
-                                    <div class="row">
-                                        <div class="col-lg-12">
-                                            <div class="logo">
-                                                <h3 style="font-weight: bold;color: blue">Online Birth Certificate Management System</h3>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <hr>
-                                    <div class="row">
-                                        <div class="col-lg-12">
-                                            <div class="login-title">
-                                                <h1 >User Registration Form</h1>
-                                            </div>
-                                        </div>
-                                    </div>
-                                   
-                                    <div class="row">
-                                        <div class="col-lg-4">
-                                            <div class="login-input-head">
-                                                <p>First Name</p>
-                                            </div>
-                                        </div>
-                                        <div class="col-lg-8">
-                                            <div class="login-input-area">
-                                                <input type="text" name="fname" required="true" />
-                                                <i class="fa fa-user login-user"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                     <div class="row">
-                                        <div class="col-lg-4">
-                                            <div class="login-input-head">
-                                                <p>Last Name</p>
-                                            </div>
-                                        </div>
-                                        <div class="col-lg-8">
-                                            <div class="login-input-area">
-                                                <input type="text" name="lname" required="true" />
-                                                <i class="fa fa-user login-user"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-lg-4">
-                                            <div class="login-input-head">
-                                                <p>Mobille Number</p>
-                                            </div>
-                                        </div>
-                                        <div class="col-lg-8">
-                                            <div class="login-input-area">
-                                                <input type="text" name="mobno" maxlength="10" pattern="[0-9]+" required="true" />
-                                                <i class="fa fa-mobile login-user" aria-hidden="true"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                     <div class="row">
-                                        <div class="col-lg-4">
-                                            <div class="login-input-head">
-                                                <p>Address</p>
-                                            </div>
-                                        </div>
-                                        <div class="col-lg-8">
-                                            <div class="login-input-area">
-                                                <input type="text" name="address" />
-                                                <i class="fa fa-envelope login-user" aria-hidden="true"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-lg-4">
-                                            <div class="login-input-head">
-                                                <p>Password</p>
-                                            </div>
-                                        </div>
-                                        <div class="col-lg-8">
-                                            <div class="login-input-area">
-                                                <input type="password" name="password" required="true" />
-                                                <i class="fa fa-lock login-user"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                  
-                                    <div class="row">
-                                        <div class="col-lg-12">
-                                            <div class="login-button-pro" style="text-align:center">
-                                               <button type="submit" class="login-button login-button-lg" name="submit">Register</button>
-                                           </div>
-                                            <div class="login-keep-me register-check">
-                                                <p style="text-align:center">
-                                                    <small>Do you have an account ?</small>
-                                                    <a href="login.php">SIGN IN</a>
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                        <div class="col-lg-3"></div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Registration - Official Birth & Death Certificate Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="../gov-styles.css" rel="stylesheet">
+    <style>
+        .register-container { max-width: 600px; margin: 80px auto; padding: 24px; }
+        .register-form { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .register-header { text-align: center; margin-bottom: 32px; }
+        .register-icon { width: 80px; height: 80px; background: var(--secondary-teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; }
+        .register-icon i { font-size: 32px; color: white; }
+        .form-actions { display: flex; gap: 16px; margin-top: 24px; }
+        .form-actions .btn { flex: 1; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="gov-header">
+        <div class="container">
+            <div class="header-top">
+                <div class="gov-logo">
+                    <img src="../img/gov-emblem.png" alt="Government Emblem" class="emblem">
+                    <div class="logo-text">
+                        <h1>Government of India</h1>
+                        <p>Ministry of Home Affairs</p>
                     </div>
                 </div>
+                <div class="header-actions">
+                    <a href="../gov-index.php" class="btn btn-outline">Back to Home</a>
+                </div>
             </div>
-            <!-- Register End-->
+        </div>
+    </header>
+
+    <div class="register-container">
+        <div class="register-form">
+            <div class="register-header">
+                <div class="register-icon">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <h1>Citizen Registration</h1>
+                <p>Create your account to access birth and death certificate services</p>
+            </div>
+            
+            <form method="POST">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label required">First Name</label>
+                        <input type="text" name="fname" class="form-input" required placeholder="Enter your first name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">Last Name</label>
+                        <input type="text" name="lname" class="form-input" required placeholder="Enter your last name">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label required">Mobile Number</label>
+                    <input type="tel" name="mobno" class="form-input" required placeholder="Enter 10-digit mobile number" pattern="[0-9]{10}" maxlength="10">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label required">Address</label>
+                    <textarea name="address" class="form-input" rows="3" required placeholder="Enter your complete address"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label required">Password</label>
+                    <input type="password" name="password" class="form-input" required placeholder="Create a strong password" minlength="6">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label required">Confirm Password</label>
+                    <input type="password" name="confirm_password" class="form-input" required placeholder="Confirm your password" minlength="6">
+                </div>
+                
+                <div class="form-group">
+                    <label class="radio-item">
+                        <input type="checkbox" required>
+                        I agree to the <a href="#" style="color: var(--secondary-teal);">Terms and Conditions</a> and <a href="#" style="color: var(--secondary-teal);">Privacy Policy</a>
+                    </label>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" name="submit" class="btn btn-primary">Register</button>
+                </div>
+                
+                <div style="text-align: center; margin-top: 24px;">
+                    <p>Already have an account? <a href="login.php" style="color: var(--secondary-teal);">Login here</a></p>
+                </div>
+            </form>
         </div>
     </div>
-   <?php include_once('includes/footer.php');?>
-    <!-- jquery
-		============================================ -->
-    <script src="js/vendor/jquery-1.11.3.min.js"></script>
-    <!-- bootstrap JS
-		============================================ -->
-    <script src="js/bootstrap.min.js"></script>
-    <!-- meanmenu JS
-		============================================ -->
-    <script src="js/jquery.meanmenu.js"></script>
-    <!-- mCustomScrollbar JS
-		============================================ -->
-    <script src="js/jquery.mCustomScrollbar.concat.min.js"></script>
-    <!-- sticky JS
-		============================================ -->
-    <script src="js/jquery.sticky.js"></script>
-    <!-- scrollUp JS
-		============================================ -->
-    <script src="js/jquery.scrollUp.min.js"></script>
-    <!-- form validate JS
-		============================================ -->
-    <script src="js/jquery.form.min.js"></script>
-    <script src="js/jquery.validate.min.js"></script>
-    <script src="js/form-active.js"></script>
-    <!-- main JS
-		============================================ -->
-    <script src="js/main.js"></script>
-</body>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    <script>
+        // Password confirmation validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const password = document.querySelector('input[name="password"]').value;
+            const confirmPassword = document.querySelector('input[name="confirm_password"]').value;
+            
+            if (password !== confirmPassword) {
+                e.preventDefault();
+                alert('Passwords do not match. Please try again.');
+            }
+        });
+    </script>
+</body>
 </html>

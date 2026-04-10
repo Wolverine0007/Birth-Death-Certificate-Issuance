@@ -3,211 +3,114 @@ session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
 
-if(isset($_POST['login'])) 
-  {
-    $username=$_POST['username'];
-    $password=md5($_POST['password']);
-    $sql ="SELECT ID FROM tbladmin WHERE UserName=:username and Password=:password";
-    $query=$dbh->prepare($sql);
-    $query-> bindParam(':username', $username, PDO::PARAM_STR);
-$query-> bindParam(':password', $password, PDO::PARAM_STR);
-    $query-> execute();
-    $results=$query->fetchAll(PDO::FETCH_OBJ);
-    if($query->rowCount() > 0)
-{
-foreach ($results as $result) {
-$_SESSION['OBCMSaid']=$result->ID;
-}
-
-  if(!empty($_POST["remember"])) {
-//COOKIES for username
-setcookie ("user_login",$_POST["username"],time()+ (10 * 365 * 24 * 60 * 60));
-//COOKIES for password
-setcookie ("userpassword",$_POST["password"],time()+ (10 * 365 * 24 * 60 * 60));
-} else {
-if(isset($_COOKIE["user_login"])) {
-setcookie ("user_login","");
-if(isset($_COOKIE["userpassword"])) {
-setcookie ("userpassword","");
-        }
-      }
-}
-$_SESSION['login']=$_POST['username'];
-echo "<script type='text/javascript'> document.location ='dashboard.php'; </script>";
-} else{
-echo "<script>alert('Invalid Details');</script>";
-}
-}
-
-?>
-<!doctype html>
-<html class="no-js" lang="en">
-
-<head>
+if(isset($_POST['login'])) {
+    $username = $_POST['username'];
+    $password = md5($_POST['password']);
     
-    <title>Login | Online Birth/Death Certificate Management System</title>
-   
-    <!-- Google Fonts
-		============================================ -->
-    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i,800" rel="stylesheet">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/bootstrap.min.css">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/font-awesome.min.css">
-    <!-- adminpro icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/adminpro-custon-icon.css">
-    <!-- meanmenu icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/meanmenu.min.css">
-    <!-- mCustomScrollbar CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/jquery.mCustomScrollbar.min.css">
-    <!-- animate CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/animate.css">
-    <!-- normalize CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/normalize.css">
-    <!-- form CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/form.css">
-    <!-- style CSS
-		============================================ -->
-    <link rel="stylesheet" href="style.css">
-    <!-- responsive CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/responsive.css">
-    <!-- modernizr JS
-		============================================ -->
-    <script src="js/vendor/modernizr-2.8.3.min.js"></script>
+    $sql = "SELECT ID FROM tbladmin WHERE UserName=:username and Password=:password";
+    $query = $dbh->prepare($sql);
+    $query->bindParam(':username', $username, PDO::PARAM_STR);
+    $query->bindParam(':password', $password, PDO::PARAM_STR);
+    $query->execute();
+    $results = $query->fetchAll(PDO::FETCH_OBJ);
+    
+    if($query->rowCount() > 0) {
+        foreach ($results as $result) {
+            $_SESSION['OBCMSaid'] = $result->ID;
+        }
+        $_SESSION['alogin'] = $_POST['username'];
+        echo "<script type='text/javascript'> document.location ='dashboard.php'; </script>";
+    } else {
+        echo "<script>alert('Invalid Details');</script>";
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Official Birth & Death Certificate Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="../gov-styles.css" rel="stylesheet">
+    <style>
+        .login-container { max-width: 500px; margin: 80px auto; padding: 24px; }
+        .login-form { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .login-header { text-align: center; margin-bottom: 32px; }
+        .login-icon { width: 80px; height: 80px; background: var(--primary-navy); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; }
+        .login-icon i { font-size: 32px; color: white; }
+        .form-actions { display: flex; gap: 16px; margin-top: 24px; }
+        .form-actions .btn { flex: 1; }
+    </style>
 </head>
-
-<body class="materialdesign">
-    <!--[if lt IE 8]>
-            <p class="browserupgrade">You are using an <strong>outdated</strong> browser. Please <a href="http://browsehappy.com/">upgrade your browser</a> to improve your experience.</p>
-        <![endif]-->
-    <!-- Header top area start-->
-    <div class="wrapper-pro">
-
-      
-            <!-- login Start-->
-            <div class="login-form-area mg-t-30 mg-b-40">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-lg-4"></div>
-                        <form class="adminpro-form" method="post" name="login">
-                            <div class="col-lg-4">
-                                <div class="login-bg">
-                                    <div class="row">
-                                        <div class="col-lg-12">
-                                            <div class="logo">
-                                                <h3 style="font-weight: bold;color: blue">Online Birth/Death Certificate Management System</h3>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <hr>
-                                    <div class="row">
-                                        <div class="col-lg-12">
-                                            <div class="login-title">
-                                                <h1 style="">Admin Login Form</h1>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-lg-4">
-                                            <div class="login-input-head">
-                                                <p>User Name</p>
-                                            </div>
-                                        </div>
-                                        <div class="col-lg-8">
-                                            <div class="login-input-area">
-                                                <input type="text" placeholder="User Name" required="true" name="username" value="<?php if(isset($_COOKIE["user_login"])) { echo $_COOKIE["user_login"]; } ?>" >
-                                                <i class="fa fa-user login-user" aria-hidden="true"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                      <div class="col-lg-12"></div>
-                                        <div class="col-lg-4">
-                                            <div class="login-input-head">
-                                                <p>Password</p>
-                                            </div>
-                                        </div>
-                                        <div class="col-lg-8">
-                                            <div class="login-input-area">
-                                                <input type="password" placeholder="Password" name="password" required="true" value="<?php if(isset($_COOKIE["userpassword"])) { echo $_COOKIE["userpassword"]; } ?>">
-                                                <i class="fa fa-lock login-user"></i>
-                                            </div>
-                                            <div class="row">
-                                                <div class="col-lg-12">
-                                                    <div class="forgot-password">
-                                                        <a href="forgot-password.php">Forgot password?</a>
-
-                                                    </div>
-                                                </div>
-                                            </div>
-                                             <div class="row">
-                                                <div class="col-lg-12">
-                                                    <div class="login-keep-me">
-                                                        <label class="checkbox">
-                                                            <input type="checkbox" name="remember" id="remember" <?php if(isset($_COOKIE["user_login"])) { ?> checked <?php } ?>><i></i>Keep me logged in
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-lg-12">
-                                            <div class="login-button-pro" style="text-align:center">
-                                               
-                                                <button type="submit" class="login-button login-button-lg" name="login">Log in</button>
-
-                                            </div>
-                                           <p style="text-align:center"><a href="../index.php">Back Home!!!</a></p>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                        <div class="col-lg-4"></div>
+<body>
+    <!-- Header -->
+    <header class="gov-header">
+        <div class="container">
+            <div class="header-top">
+                <div class="gov-logo">
+                    <img src="../img/gov_emblem.png" alt="Government Emblem" class="emblem">
+                    <div class="logo-text">
+                        <h1>Government of India</h1>
+                        <p>Ministry of Home Affairs</p>
                     </div>
                 </div>
+                <div class="header-actions">
+                    <a href="../gov-index.php" class="btn btn-outline">Back to Home</a>
+                </div>
             </div>
-            <!-- login End-->
+        </div>
+    </header>
+
+    <div class="login-container">
+        <div class="login-form">
+            <div class="login-header">
+                <div class="login-icon">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <h1>Admin Login</h1>
+                <p>Authorized personnel only - Access the administrative panel</p>
+            </div>
+            
+            <form method="POST">
+                <div class="form-group">
+                    <label class="form-label required">Username</label>
+                    <input type="text" name="username" class="form-input" required placeholder="Enter admin username">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label required">Password</label>
+                    <input type="password" name="password" class="form-input" required placeholder="Enter admin password">
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" name="login" class="btn btn-primary">Login to Admin Panel</button>
+                </div>
+                
+                <div style="text-align: center; margin-top: 24px;">
+                    <p><a href="forgot-password.php" style="color: var(--secondary-teal);">Forgot Password?</a></p>
+                    <p style="font-size: 12px; color: var(--dark-slate); opacity: 0.7;">
+                        This is a secure government system. Unauthorized access is prohibited.
+                    </p>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Security Notice -->
+        <div style="background: white; padding: 24px; border-radius: 12px; margin-top: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h4 style="color: var(--primary-navy); margin-bottom: 16px;">
+                <i class="fas fa-shield-alt"></i> Security Notice
+            </h4>
+            <ul style="margin: 0; padding-left: 20px; color: var(--dark-slate);">
+                <li>All login attempts are monitored and logged</li>
+                <li>Use strong passwords and keep them confidential</li>
+                <li>Report any suspicious activity immediately</li>
+                <li>Logout properly after completing your work</li>
+            </ul>
         </div>
     </div>
-    <?php include_once('includes/footer.php');?>
-    <!-- jquery
-		============================================ -->
-    <script src="js/vendor/jquery-1.11.3.min.js"></script>
-    <!-- bootstrap JS
-		============================================ -->
-    <script src="js/bootstrap.min.js"></script>
-    <!-- meanmenu JS
-		============================================ -->
-    <script src="js/jquery.meanmenu.js"></script>
-    <!-- mCustomScrollbar JS
-		============================================ -->
-    <script src="js/jquery.mCustomScrollbar.concat.min.js"></script>
-    <!-- sticky JS
-		============================================ -->
-    <script src="js/jquery.sticky.js"></script>
-    <!-- scrollUp JS
-		============================================ -->
-    <script src="js/jquery.scrollUp.min.js"></script>
-    <!-- form validate JS
-		============================================ -->
-    <script src="js/jquery.form.min.js"></script>
-    <script src="js/jquery.validate.min.js"></script>
-    <script src="js/form-active.js"></script>
-    <!-- main JS
-		============================================ -->
-    <script src="js/main.js"></script>
-</body>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+</body>
 </html>

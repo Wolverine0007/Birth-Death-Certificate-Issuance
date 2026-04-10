@@ -4,193 +4,211 @@ error_reporting(0);
 include('includes/dbconnection.php');
 if (strlen($_SESSION['OBCMSuid']==0)) {
   header('location:logout.php');
-  } else{
+} else {
+?>
 
-
-
-  ?>
-<!doctype html>
-<html class="no-js" lang="en">
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  
-    <title>Dashboard | Online Birth/Death Certificate Management System</title>
-    
-    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i,800" rel="stylesheet">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/bootstrap.min.css">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/font-awesome.min.css">
-    <!-- adminpro icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/adminpro-custon-icon.css">
-    <!-- meanmenu icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/meanmenu.min.css">
-    <!-- mCustomScrollbar CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/jquery.mCustomScrollbar.min.css">
-    <!-- animate CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/animate.css">
-    <!-- jvectormap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/jvectormap/jquery-jvectormap-2.0.3.css">
-    <!-- normalize CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/data-table/bootstrap-table.css">
-    <link rel="stylesheet" href="css/data-table/bootstrap-editable.css">
-    <!-- normalize CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/normalize.css">
-    <!-- charts CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/c3.min.css">
-    <!-- style CSS
-		============================================ -->
-    <link rel="stylesheet" href="style.css">
-    <!-- responsive CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/responsive.css">
-    <!-- modernizr JS
-		============================================ -->
-    <script src="js/vendor/modernizr-2.8.3.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Dashboard - Official Birth & Death Certificate Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="../gov-styles.css" rel="stylesheet">
+    <style>
+        .dashboard-container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+        .dashboard-header { background: white; padding: 32px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-bottom: 32px; }
+        .stat-card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center; }
+        .stat-icon { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+        .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+        .service-card { background: white; padding: 32px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center; }
+        .service-icon { width: 80px; height: 80px; background: var(--secondary-teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; }
+        .service-icon i { font-size: 32px; color: white; }
+    </style>
 </head>
-
-<body class="materialdesign">
-    
-    <!-- Header top area start-->
-    <div class="wrapper-pro">
-      <?php include_once('includes/sidebar.php');?>
-        <!-- Header top area start-->
-       <?php include_once('includes/header.php');?>
-            <!-- Header top area end-->
-            <!-- Breadcome start-->
-            <div class="breadcome-area mg-b-30 small-dn">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <div class="breadcome-list map-mg-t-40-gl shadow-reset">
-                                <div class="row">
-                                   
-                                    <div class="col-lg-12">
-                                        <ul class="breadcome-menu">
-                                            <li><a href="dashboard.php">Home</a> <span class="bread-slash">/</span>
-                                            </li>
-                                            <li><span class="bread-blod">Dashboard</span>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+<body>
+    <!-- Header -->
+    <header class="gov-header">
+        <div class="container">
+            <div class="header-top">
+                <div class="gov-logo">
+                    <img src="../img/gov_emblem.png" alt="Government Emblem" class="emblem">
+                    <div class="logo-text">
+                        <h1>Government of India</h1>
+                        <p>Ministry of Home Affairs</p>
                     </div>
                 </div>
-            </div>
-            <!-- Breadcome End-->
-      
-            <!-- Breadcome End-->
-            <!-- income order visit user Start -->
-            <div class="income-order-visit-user-area">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <div class="income-dashone-total income-monthly shadow-reset nt-mg-b-30">
-                                <div class="income-title">
-                                    <div class="main-income-head">
-                                       <?php
-$uid=$_SESSION['OBCMSuid'];
-$sql="SELECT FirstName,LastName,MobileNumber from  tbluser where ID=:uid";
-$query = $dbh -> prepare($sql);
-$query->bindParam(':uid',$uid,PDO::PARAM_STR);
-$query->execute();
-$results=$query->fetchAll(PDO::FETCH_OBJ);
-$cnt=1;
-if($query->rowCount() > 0)
-{
-foreach($results as $row)
-{               ?> 
-                                        <div class="main-income-phara">
-                                           <h2>Welcome to Online Birth/Death Certificate Registration <?php  echo $row->FirstName;?>  <?php  echo $row->LastName;?>!!!</h2>
-                                        </div>
-                                        <?php $cnt=$cnt+1;}} ?>
-                                    </div>
-                                </div>
-                              
-                            </div>
-                        </div>
-                    
-                    </div>
+                <div class="header-actions">
+                    <a href="profile.php" class="btn btn-outline">Profile</a>
+                    <a href="logout.php" class="btn btn-primary">Logout</a>
                 </div>
             </div>
-          
+            <nav class="main-nav">
+                <ul>
+                    <li><a href="dashboard.php" class="active">Dashboard</a></li>
+                    <li><a href="birth-application.php">Apply Birth Certificate</a></li>
+                    <li><a href="death-application.php">Apply Death Certificate</a></li>
+                    <li><a href="track-application.php">Track Applications</a></li>
+                    <li><a href="certificates.php">My Certificates</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
 
-        
-        
-         
+    <div class="dashboard-container">
+        <?php if(isset($_SESSION['success_message'])) { ?>
+        <div style="background: var(--success-green); color: white; padding: 16px; border-radius: 8px; margin-bottom: 24px;">
+            <i class="fas fa-check-circle"></i> <?php echo $_SESSION['success_message']; unset($_SESSION['success_message']); ?>
+        </div>
+        <?php } ?>
+        <?php if(isset($_SESSION['error_message'])) { ?>
+        <div style="background: var(--error-red); color: white; padding: 16px; border-radius: 8px; margin-bottom: 24px;">
+            <i class="fas fa-exclamation-circle"></i> <?php echo $_SESSION['error_message']; unset($_SESSION['error_message']); ?>
+        </div>
+        <?php } ?>
+        <!-- Welcome Section -->
+        <div class="dashboard-header">
+            <h1>Welcome to Your Dashboard</h1>
+            <p>Manage your birth and death certificate applications from this secure portal</p>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <?php
+            $uid = $_SESSION['OBCMSuid'];
+            
+            // Birth applications count
+            $sql1 = "SELECT COUNT(*) as count FROM tblapplication WHERE UserID=:uid";
+            $query1 = $dbh->prepare($sql1);
+            $query1->bindParam(':uid', $uid, PDO::PARAM_STR);
+            $query1->execute();
+            $birth_count = $query1->fetch(PDO::FETCH_OBJ)->count;
+            
+            // Death applications count
+            $sql2 = "SELECT COUNT(*) as count FROM tblapplicat WHERE UserID=:uid";
+            $query2 = $dbh->prepare($sql2);
+            $query2->bindParam(':uid', $uid, PDO::PARAM_STR);
+            $query2->execute();
+            $death_count = $query2->fetch(PDO::FETCH_OBJ)->count;
+            
+            // Approved applications
+            $sql3 = "SELECT COUNT(*) as count FROM tblapplication WHERE UserID=:uid AND Status='Verified'";
+            $query3 = $dbh->prepare($sql3);
+            $query3->bindParam(':uid', $uid, PDO::PARAM_STR);
+            $query3->execute();
+            $approved_count = $query3->fetch(PDO::FETCH_OBJ)->count;
+            ?>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: var(--secondary-teal);">
+                    <i class="fas fa-baby" style="color: white; font-size: 24px;"></i>
+                </div>
+                <h3><?php echo $birth_count; ?></h3>
+                <p>Birth Applications</p>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: var(--primary-navy);">
+                    <i class="fas fa-cross" style="color: white; font-size: 24px;"></i>
+                </div>
+                <h3><?php echo $death_count; ?></h3>
+                <p>Death Applications</p>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: var(--success-green);">
+                    <i class="fas fa-check-circle" style="color: white; font-size: 24px;"></i>
+                </div>
+                <h3><?php echo $approved_count; ?></h3>
+                <p>Approved Certificates</p>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <h2 style="margin-bottom: 24px;">Quick Actions</h2>
+        <div class="services-grid">
+            <div class="service-card">
+                <div class="service-icon">
+                    <i class="fas fa-baby"></i>
+                </div>
+                <h3>Apply for Birth Certificate</h3>
+                <p>Register a new birth and apply for official birth certificate</p>
+                <a href="birth-application.php" class="btn btn-primary">Apply Now</a>
+            </div>
+            
+            <div class="service-card">
+                <div class="service-icon" style="background: var(--primary-navy);">
+                    <i class="fas fa-cross"></i>
+                </div>
+                <h3>Apply for Death Certificate</h3>
+                <p>Register a death and apply for official death certificate</p>
+                <a href="death-application.php" class="btn btn-primary">Apply Now</a>
+            </div>
+            
+            <div class="service-card">
+                <div class="service-icon" style="background: var(--accent-gold);">
+                    <i class="fas fa-search"></i>
+                </div>
+                <h3>Track Applications</h3>
+                <p>Check the status of your submitted applications</p>
+                <a href="track-application.php" class="btn btn-primary">Track Now</a>
+            </div>
+        </div>
+
+        <!-- Recent Applications -->
+        <div style="background: white; padding: 32px; border-radius: 12px; margin-top: 32px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h3>Recent Applications</h3>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-top: 16px;">
+                    <thead>
+                        <tr style="background: var(--neutral-bg);">
+                            <th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--light-gray);">Application ID</th>
+                            <th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--light-gray);">Type</th>
+                            <th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--light-gray);">Date</th>
+                            <th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--light-gray);">Status</th>
+                            <th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--light-gray);">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        $sql = "SELECT ApplicationID, 'Birth' as Type, Dateofapply, Status FROM tblapplication WHERE UserID=:uid 
+                                UNION ALL 
+                                SELECT ApplicationID, 'Death' as Type, Dateofapply, Status FROM tblapplicat WHERE UserID=:uid 
+                                ORDER BY Dateofapply DESC LIMIT 5";
+                        $query = $dbh->prepare($sql);
+                        $query->bindParam(':uid', $uid, PDO::PARAM_STR);
+                        $query->execute();
+                        $results = $query->fetchAll(PDO::FETCH_OBJ);
+                        
+                        if($query->rowCount() > 0) {
+                            foreach($results as $row) {
+                                $status_color = $row->Status == 'Verified' ? 'var(--success-green)' : 
+                                              ($row->Status == 'Rejected' ? 'var(--error-red)' : 'var(--warning-yellow)');
+                        ?>
+                        <tr>
+                            <td style="padding: 12px; border-bottom: 1px solid var(--light-gray);"><?php echo $row->ApplicationID; ?></td>
+                            <td style="padding: 12px; border-bottom: 1px solid var(--light-gray);"><?php echo $row->Type; ?></td>
+                            <td style="padding: 12px; border-bottom: 1px solid var(--light-gray);"><?php echo date('d-m-Y', strtotime($row->Dateofapply)); ?></td>
+                            <td style="padding: 12px; border-bottom: 1px solid var(--light-gray);">
+                                <span style="color: <?php echo $status_color; ?>; font-weight: 500;"><?php echo $row->Status ?: 'Pending'; ?></span>
+                            </td>
+                            <td style="padding: 12px; border-bottom: 1px solid var(--light-gray);">
+                                <a href="track-application.php?appid=<?php echo $row->ApplicationID; ?>" class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;">Track</a>
+                            </td>
+                        </tr>
+                        <?php } } else { ?>
+                        <tr>
+                            <td colspan="5" style="padding: 24px; text-align: center; color: var(--dark-slate);">No applications found. Start by applying for a certificate.</td>
+                        </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-    <?php include_once('includes/footer.php');?>
-    <!-- Footer End-->
-   
-    <!-- jquery
-		============================================ -->
-    <script src="js/vendor/jquery-1.11.3.min.js"></script>
-    <!-- bootstrap JS
-		============================================ -->
-    <script src="js/bootstrap.min.js"></script>
-    <!-- meanmenu JS
-		============================================ -->
-    <script src="js/jquery.meanmenu.js"></script>
-    <!-- mCustomScrollbar JS
-		============================================ -->
-    <script src="js/jquery.mCustomScrollbar.concat.min.js"></script>
-    <!-- sticky JS
-		============================================ -->
-    <script src="js/jquery.sticky.js"></script>
-    <!-- scrollUp JS
-		============================================ -->
-    <script src="js/jquery.scrollUp.min.js"></script>
-    <!-- scrollUp JS
-		============================================ -->
-    <script src="js/wow/wow.min.js"></script>
-    <!-- counterup JS
-		============================================ -->
-    <script src="js/counterup/jquery.counterup.min.js"></script>
-    <script src="js/counterup/waypoints.min.js"></script>
-    <script src="js/counterup/counterup-active.js"></script>
-    <!-- jvectormap JS
-		============================================ -->
-    <script src="js/jvectormap/jquery-jvectormap-2.0.2.min.js"></script>
-    <script src="js/jvectormap/jquery-jvectormap-world-mill-en.js"></script>
-    <script src="js/jvectormap/jvectormap-active.js"></script>
-    <!-- peity JS
-		============================================ -->
-    <script src="js/peity/jquery.peity.min.js"></script>
-    <script src="js/peity/peity-active.js"></script>
-    <!-- sparkline JS
-		============================================ -->
-    <script src="js/sparkline/jquery.sparkline.min.js"></script>
-    <script src="js/sparkline/sparkline-active.js"></script>
-    <!-- flot JS
-		============================================ -->
-    <script src="js/flot/Chart.min.js"></script>
-    <script src="js/flot/dashtwo-flot-active.js"></script>
-    <!-- data table JS
-		============================================ -->
-    <script src="js/data-table/bootstrap-table.js"></script>
-    <script src="js/data-table/tableExport.js"></script>
-    <script src="js/data-table/data-table-active.js"></script>
-    <script src="js/data-table/bootstrap-table-editable.js"></script>
-    <script src="js/data-table/bootstrap-editable.js"></script>
-    <script src="js/data-table/bootstrap-table-resizable.js"></script>
-    <script src="js/data-table/colResizable-1.5.source.js"></script>
-    <script src="js/data-table/bootstrap-table-export.js"></script>
-    <!-- main JS
-		============================================ -->
-    <script src="js/main.js"></script>
-</body>
 
-</html><?php }  ?>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+</body>
+</html>
+<?php } ?>

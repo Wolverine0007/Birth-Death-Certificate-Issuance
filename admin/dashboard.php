@@ -4,289 +4,279 @@ error_reporting(0);
 include('includes/dbconnection.php');
 if (strlen($_SESSION['OBCMSaid']==0)) {
   header('location:logout.php');
-  } else{
+} else {
+?>
 
-
-
-  ?>
-<!doctype html>
-<html class="no-js" lang="en">
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  
-    <title>Dashboard | Online Birth/Death Certificate Management System</title>
-    
-    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i,800" rel="stylesheet">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/bootstrap.min.css">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/font-awesome.min.css">
-    <!-- adminpro icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/adminpro-custon-icon.css">
-    <!-- meanmenu icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/meanmenu.min.css">
-    <!-- mCustomScrollbar CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/jquery.mCustomScrollbar.min.css">
-    <!-- animate CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/animate.css">
-    <!-- jvectormap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/jvectormap/jquery-jvectormap-2.0.3.css">
-    <!-- normalize CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/data-table/bootstrap-table.css">
-    <link rel="stylesheet" href="css/data-table/bootstrap-editable.css">
-    <!-- normalize CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/normalize.css">
-    <!-- charts CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/c3.min.css">
-    <!-- style CSS
-		============================================ -->
-    <link rel="stylesheet" href="style.css">
-    <!-- responsive CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/responsive.css">
-    <!-- modernizr JS
-		============================================ -->
-    <script src="js/vendor/modernizr-2.8.3.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Official Birth & Death Certificate Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="../gov-styles.css" rel="stylesheet">
+    <style>
+        .admin-container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-bottom: 32px; }
+        .stat-card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center; }
+        .stat-icon { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+        .applications-table { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--light-gray); }
+        .table th { background: var(--neutral-bg); font-weight: 600; }
+        .status-badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 500; }
+        .status-pending { background: var(--warning-yellow); color: white; }
+        .status-verified { background: var(--success-green); color: white; }
+        .status-rejected { background: var(--error-red); color: white; }
+        .action-btn { padding: 6px 12px; margin: 2px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-view { background: var(--secondary-teal); color: white; }
+        .btn-approve { background: var(--success-green); color: white; }
+        .btn-reject { background: var(--error-red); color: white; }
+    </style>
 </head>
-
-<body class="materialdesign">
-    
-    <!-- Header top area start-->
-    <div class="wrapper-pro">
-      <?php include_once('includes/sidebar.php');?>
-        <!-- Header top area start-->
-       <?php include_once('includes/header.php');?>
-            <!-- Header top area end-->
-            <!-- Breadcome start-->
-            <div class="breadcome-area mg-b-30 small-dn">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <div class="breadcome-list map-mg-t-40-gl shadow-reset">
-                                <div class="row">
-                                   
-                                    <div class="col-lg-12">
-                                        <ul class="breadcome-menu">
-                                            <li><a href="dashboard.php">Home</a> <span class="bread-slash">/</span>
-                                            </li>
-                                            <li><span class="bread-blod">Dashboard</span>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+<body>
+    <!-- Header -->
+    <header class="gov-header">
+        <div class="container">
+            <div class="header-top">
+                <div class="gov-logo">
+                    <img src="../img/gov_emblem.png" alt="Government Emblem" class="emblem">
+                    <div class="logo-text">
+                        <h1>Government of India</h1>
+                        <p>Ministry of Home Affairs - Admin Panel</p>
                     </div>
                 </div>
+                <div class="header-actions">
+                    <a href="profile.php" class="btn btn-outline">Profile</a>
+                    <a href="logout.php" class="btn btn-primary">Logout</a>
+                </div>
             </div>
-            <!-- Breadcome End-->
-      
-            <!-- Breadcome End-->
-            <!-- income order visit user Start -->
-            <div class="income-order-visit-user-area">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-lg-4">
-                             <?php
-$sql1 ="SELECT ID from tblapplication where Status is null ";
-$sql2 ="SELECT ID from tblapplicat where Status is null ";
-$query1 = $dbh -> prepare($sql1);
-$query2 = $dbh -> prepare($sql2);
-$query1->execute();
-$query2->execute();
-$results=$query1->fetchAll(PDO::FETCH_OBJ);
-$results2=$query2->fetchAll(PDO::FETCH_OBJ);
-$totalnewapp=$query1->rowCount();
-$totalnewapp2=$query2->rowCount();
-$numnew = $totalnewapp + $totalnewapp2;
-?>
-                            <div class="income-dashone-total income-monthly shadow-reset nt-mg-b-30">
-                               
-                                <div class="income-title">
-                                    <div class="main-income-head">
-                                        <h2>Total</h2>
-                                        <div class="main-income-phara">
-                                            <p>New</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="income-dashone-pro">
-                                    <div class="income-rate-total">
-                                        <div class="price-adminpro-rate">
-                                            <h3><span class="counter"><?php echo htmlentities($numnew);?></span></h3>
-                                        </div>
-                                        <div class="price-graph">
-                                            <span id="sparkline1"></span>
-                                        </div>
-                                    </div>
-                                    <div class="income-range">
-                                       
-                                        <a class="block text-center" href="new-birth-application.php"><strong style="color:white">View Detail</strong></a>
-                                    </div>
-                                    <div class="clear"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-4">
-                            <?php 
-$sql1 ="SELECT ID from tblapplication where Status='Verified' ";
-$sql2 ="SELECT ID from tblapplicat where Status='Verified' ";
-$query1 = $dbh -> prepare($sql1);
-$query2 = $dbh -> prepare($sql2);
-$query1->execute();
-$query2->execute();
-$results=$query1->fetchAll(PDO::FETCH_OBJ);
-$results2=$query2->fetchAll(PDO::FETCH_OBJ);
-$totalverapp=$query1->rowCount();
-$totalverapp2=$query2->rowCount();
-$numver = $totalverapp + $totalverapp2;
-?>
-                            <div class="income-dashone-total orders-monthly shadow-reset nt-mg-b-30">
-                                 
-                                <div class="income-title">
+            <nav class="main-nav">
+                <ul>
+                    <li><a href="dashboard.php" class="active">Dashboard</a></li>
+                    <li><a href="all-birth-application.php">Birth Applications</a></li>
+                    <li><a href="all-death-application.php">Death Applications</a></li>
+                    <li><a href="verified-applications.php">Approved</a></li>
+                    <li><a href="rejected-applications.php">Rejected</a></li>
+                    <li><a href="reports.php">Reports</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
 
-                                    <div class="main-income-head">
-                                        <h2 style="color: black">Total</h2>
-                                        <div class="main-income-phara order-cl">
-                                            <p>Verified</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="income-dashone-pro">
-                                    <div class="income-rate-total">
-                                        <div class="price-adminpro-rate">
-                                            <h3><span class="counter"><?php echo htmlentities($numver);?></span></h3>
-                                        </div>
-                                        <div class="price-graph">
-                                            <span id="sparkline6"></span>
-                                        </div>
-                                    </div>
-                                    <div class="income-range order-cl">
-                                        <a class="block text-center" href="verified-birth-application.php"><strong style="color:white">View Detail</strong></a>
-                                    </div>
-                                    <div class="clear"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-4">
-                            <?php 
-$sql1 ="SELECT ID from tblapplication where Status='Rejected' ";
-$sql2 ="SELECT ID from tblapplicat where Status='Rejected' ";
-$query1 = $dbh -> prepare($sql1);
-$query2 = $dbh -> prepare($sql2);
-$query1->execute();
-$query2->execute();
-$results=$query1->fetchAll(PDO::FETCH_OBJ);
-$results2=$query2->fetchAll(PDO::FETCH_OBJ);
-$totalrejapp=$query1->rowCount();
-$totalrejapp2=$query2->rowCount();
-$numrej = $totalrejapp + $totalrejapp2;
-?>
-                            <div class="income-dashone-total visitor-monthly shadow-reset nt-mg-b-30">
-                                
-                                <div class="income-title">
-                                    <div class="main-income-head">
-                                        <h2>Total</h2>
-                                        <div class="main-income-phara visitor-cl">
-                                            <p>Rejected</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="income-dashone-pro">
-                                    <div class="income-rate-total">
-                                        <div class="price-adminpro-rate">
-                                            <h3><span class="counter"><?php echo htmlentities($numrej);?></span></h3>
-                                        </div>
-                                        <div class="price-graph">
-                                            <span id="sparkline2"></span>
-                                        </div>
-                                    </div>
-                                    <div class="income-range visitor-cl">
-                                        <a class="block text-center" href="verified-birth-application.php"><strong style="color:white">View Detail</strong></a>
-                                    </div>
-                                    <div class="clear"></div>
-                                </div>
-                            </div>
-                        </div>
+    <div class="admin-container">
+        <!-- Welcome Section -->
+        <div style="background: white; padding: 32px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h1>Admin Dashboard</h1>
+            <p>Manage and review birth and death certificate applications</p>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <?php
+            // Get statistics
+            $sql_birth_total = "SELECT COUNT(*) as count FROM tblapplication";
+            $query_birth_total = $dbh->prepare($sql_birth_total);
+            $query_birth_total->execute();
+            $birth_total = $query_birth_total->fetch(PDO::FETCH_OBJ)->count;
+            
+            $sql_death_total = "SELECT COUNT(*) as count FROM tblapplicat";
+            $query_death_total = $dbh->prepare($sql_death_total);
+            $query_death_total->execute();
+            $death_total = $query_death_total->fetch(PDO::FETCH_OBJ)->count;
+            
+            $sql_pending = "SELECT 
+                (SELECT COUNT(*) FROM tblapplication WHERE Status IS NULL OR Status = '') + 
+                (SELECT COUNT(*) FROM tblapplicat WHERE Status IS NULL OR Status = '') as count";
+            $query_pending = $dbh->prepare($sql_pending);
+            $query_pending->execute();
+            $pending_total = $query_pending->fetch(PDO::FETCH_OBJ)->count;
+            
+            $sql_approved = "SELECT 
+                (SELECT COUNT(*) FROM tblapplication WHERE Status = 'Verified') + 
+                (SELECT COUNT(*) FROM tblapplicat WHERE Status = 'Verified') as count";
+            $query_approved = $dbh->prepare($sql_approved);
+            $query_approved->execute();
+            $approved_total = $query_approved->fetch(PDO::FETCH_OBJ)->count;
+            ?>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: var(--secondary-teal);">
+                    <i class="fas fa-baby" style="color: white; font-size: 24px;"></i>
+                </div>
+                <h3><?php echo $birth_total; ?></h3>
+                <p>Birth Applications</p>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: var(--primary-navy);">
+                    <i class="fas fa-cross" style="color: white; font-size: 24px;"></i>
+                </div>
+                <h3><?php echo $death_total; ?></h3>
+                <p>Death Applications</p>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: var(--warning-yellow);">
+                    <i class="fas fa-clock" style="color: white; font-size: 24px;"></i>
+                </div>
+                <h3><?php echo $pending_total; ?></h3>
+                <p>Pending Review</p>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: var(--success-green);">
+                    <i class="fas fa-check-circle" style="color: white; font-size: 24px;"></i>
+                </div>
+                <h3><?php echo $approved_total; ?></h3>
+                <p>Approved</p>
+            </div>
+        </div>
+
+        <!-- Recent Applications -->
+        <div class="applications-table">
+            <h3>Recent Applications Requiring Review</h3>
+            <div style="overflow-x: auto; margin-top: 16px;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Application ID</th>
+                            <th>Type</th>
+                            <th>Applicant Name</th>
+                            <th>Date Applied</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        $sql = "SELECT b.ApplicationID, 'Birth' as Type, u.FirstName as ApplicantName, b.FullName as ChildName, b.Dateofapply, b.Status 
+                                FROM tblapplication b 
+                                JOIN tbluser u ON b.UserID = u.ID 
+                                WHERE b.Status IS NULL OR b.Status = '' OR b.Status = 'Pending'
+                                UNION ALL 
+                                SELECT d.ApplicationID, 'Death' as Type, u.FirstName as ApplicantName, d.FullName as DeceasedName, d.Dateofapply, d.Status 
+                                FROM tblapplicat d 
+                                JOIN tbluser u ON d.UserID = u.ID 
+                                WHERE d.Status IS NULL OR d.Status = '' OR d.Status = 'Pending'
+                                ORDER BY Dateofapply DESC LIMIT 10";
+                        $query = $dbh->prepare($sql);
+                        $query->execute();
+                        $results = $query->fetchAll(PDO::FETCH_OBJ);
                         
-                    </div>
-                </div>
+                        if($query->rowCount() > 0) {
+                            foreach($results as $row) {
+                                $status = $row->Status ?: 'Pending';
+                                $status_class = 'status-pending';
+                                if($status == 'Verified') $status_class = 'status-verified';
+                                if($status == 'Rejected') $status_class = 'status-rejected';
+                        ?>
+                        <tr>
+                            <td><strong><?php echo $row->ApplicationID; ?></strong></td>
+                            <td><?php echo $row->Type; ?></td>
+                            <td><?php echo $row->ApplicantName; ?></td>
+                            <td><?php echo date('d-m-Y', strtotime($row->Dateofapply)); ?></td>
+                            <td><span class="status-badge <?php echo $status_class; ?>"><?php echo $status; ?></span></td>
+                            <td>
+                                <button class="action-btn btn-view" onclick="viewApplication('<?php echo $row->ApplicationID; ?>', '<?php echo $row->Type; ?>')">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <button class="action-btn btn-approve" onclick="updateStatus('<?php echo $row->ApplicationID; ?>', '<?php echo $row->Type; ?>', 'Verified')">
+                                    <i class="fas fa-check"></i> Approve
+                                </button>
+                                <button class="action-btn btn-reject" onclick="updateStatus('<?php echo $row->ApplicationID; ?>', '<?php echo $row->Type; ?>', 'Rejected')">
+                                    <i class="fas fa-times"></i> Reject
+                                </button>
+                            </td>
+                        </tr>
+                        <?php } } else { ?>
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 24px; color: var(--dark-slate);">No pending applications found.</td>
+                        </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
             </div>
-  
-        
-        
-         
         </div>
     </div>
-    <?php include_once('includes/footer.php');?>
-    <!-- Footer End-->
-   
-    <!-- jquery
-		============================================ -->
-    <script src="js/vendor/jquery-1.11.3.min.js"></script>
-    <!-- bootstrap JS
-		============================================ -->
-    <script src="js/bootstrap.min.js"></script>
-    <!-- meanmenu JS
-		============================================ -->
-    <script src="js/jquery.meanmenu.js"></script>
-    <!-- mCustomScrollbar JS
-		============================================ -->
-    <script src="js/jquery.mCustomScrollbar.concat.min.js"></script>
-    <!-- sticky JS
-		============================================ -->
-    <script src="js/jquery.sticky.js"></script>
-    <!-- scrollUp JS
-		============================================ -->
-    <script src="js/jquery.scrollUp.min.js"></script>
-    <!-- scrollUp JS
-		============================================ -->
-    <script src="js/wow/wow.min.js"></script>
-    <!-- counterup JS
-		============================================ -->
-    <script src="js/counterup/jquery.counterup.min.js"></script>
-    <script src="js/counterup/waypoints.min.js"></script>
-    <script src="js/counterup/counterup-active.js"></script>
-    <!-- jvectormap JS
-		============================================ -->
-    <script src="js/jvectormap/jquery-jvectormap-2.0.2.min.js"></script>
-    <script src="js/jvectormap/jquery-jvectormap-world-mill-en.js"></script>
-    <script src="js/jvectormap/jvectormap-active.js"></script>
-    <!-- peity JS
-		============================================ -->
-    <script src="js/peity/jquery.peity.min.js"></script>
-    <script src="js/peity/peity-active.js"></script>
-    <!-- sparkline JS
-		============================================ -->
-    <script src="js/sparkline/jquery.sparkline.min.js"></script>
-    <script src="js/sparkline/sparkline-active.js"></script>
-    <!-- flot JS
-		============================================ -->
-    <script src="js/flot/Chart.min.js"></script>
-    <script src="js/flot/dashtwo-flot-active.js"></script>
-    <!-- data table JS
-		============================================ -->
-    <script src="js/data-table/bootstrap-table.js"></script>
-    <script src="js/data-table/tableExport.js"></script>
-    <script src="js/data-table/data-table-active.js"></script>
-    <script src="js/data-table/bootstrap-table-editable.js"></script>
-    <script src="js/data-table/bootstrap-editable.js"></script>
-    <script src="js/data-table/bootstrap-table-resizable.js"></script>
-    <script src="js/data-table/colResizable-1.5.source.js"></script>
-    <script src="js/data-table/bootstrap-table-export.js"></script>
-    <!-- main JS
-		============================================ -->
-    <script src="js/main.js"></script>
-</body>
 
-</html><?php }  ?>
+    <!-- Modal for Application Review -->
+    <div id="reviewModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 32px; border-radius: 12px; max-width: 600px; width: 90%;">
+            <h3>Application Review</h3>
+            <div id="modalContent"></div>
+            <div style="margin-top: 24px;">
+                <textarea id="remarks" placeholder="Enter remarks (optional)" style="width: 100%; padding: 12px; border: 1px solid var(--light-gray); border-radius: 6px; margin-bottom: 16px;" rows="3"></textarea>
+                <button onclick="submitReview('Verified')" class="btn btn-primary" style="margin-right: 12px;">Approve</button>
+                <button onclick="submitReview('Rejected')" class="btn btn-secondary" style="margin-right: 12px;">Reject</button>
+                <button onclick="closeModal()" class="btn btn-outline">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    <script>
+        let currentAppId = '';
+        let currentAppType = '';
+        
+        function viewApplication(appId, type) {
+            currentAppId = appId;
+            currentAppType = type;
+            
+            // Fetch application details via AJAX
+            fetch('get-application-details.php?id=' + appId + '&type=' + type)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('modalContent').innerHTML = data.html;
+                    document.getElementById('reviewModal').style.display = 'block';
+                });
+        }
+        
+        function updateStatus(appId, type, status) {
+            if(confirm('Are you sure you want to ' + status.toLowerCase() + ' this application?')) {
+                const remarks = prompt('Enter remarks (optional):');
+                
+                fetch('update-application-status.php', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: 'id=' + appId + '&type=' + type + '&status=' + status + '&remarks=' + (remarks || '')
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if(data.success) {
+                        alert('Application ' + status.toLowerCase() + ' successfully');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                });
+            }
+        }
+        
+        function submitReview(status) {
+            const remarks = document.getElementById('remarks').value;
+            
+            fetch('update-application-status.php', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: 'id=' + currentAppId + '&type=' + currentAppType + '&status=' + status + '&remarks=' + remarks
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.success) {
+                    alert('Application ' + status.toLowerCase() + ' successfully');
+                    closeModal();
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            });
+        }
+        
+        function closeModal() {
+            document.getElementById('reviewModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
+<?php } ?>

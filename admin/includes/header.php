@@ -33,24 +33,21 @@ if (strlen($_SESSION['OBCMSaid']==0)) {
                                         </li>
                                         <li class="nav-item"><a href="#" data-toggle="dropdown" role="button" aria-expanded="false" class="nav-link dropdown-toggle"> <span class="mini-dn">Birth Records</span> <span class="indicator-right-menu mini-dn"></span></a>
                                             <div role="menu" class="dropdown-menu left-menu-dropdown animated flipInX">
-                                                <a href="new-birth-application.php" class="dropdown-item" style="color:black;">New Record</a>
-                                                <a href="verified-birth-application.php" class="dropdown-item" style="color:black;">Verified Record(s)</a>
-                                                <a href="rejected-birth-application.php" class="dropdown-item" style="color:black;">Rejected</a>
-                                                <a href="all-birth-application.php" class="dropdown-item" style="color:black;">All Record(s)</a>
+                                                <a href="all-birth-application.php" class="dropdown-item" style="color:black;">All Applications</a>
+                                                <a href="verified-birth-application.php" class="dropdown-item" style="color:black;">Verified Applications</a>
+                                                <a href="rejected-birth-application.php" class="dropdown-item" style="color:black;">Rejected Applications</a>
                                             </div>
                                         </li>
                                         <li class="nav-item"><a href="#" data-toggle="dropdown" role="button" aria-expanded="false" class="nav-link dropdown-toggle"> <span class="mini-dn">Death Records</span> <span class="indicator-right-menu mini-dn"></span></a>
                                             <div role="menu" class="dropdown-menu left-menu-dropdown animated flipInX">
-                                                <a href="new-death-application.php" class="dropdown-item" style="color:black;">New Record</a>
-                                                <a href="verified-death-application.php" class="dropdown-item" style="color:black;">Verified Record(s)</a>
-                                                <a href="rejected-death-application.php" class="dropdown-item" style="color:black;">Rejected</a>
-                                                <a href="all-death-application.php" class="dropdown-item" style="color:black;">All Record(s)</a>
+                                                <a href="all-death-application.php" class="dropdown-item" style="color:black;">All Applications</a>
+                                                <a href="verified-death-application.php" class="dropdown-item" style="color:black;">Verified Applications</a>
+                                                <a href="rejected-death-application.php" class="dropdown-item" style="color:black;">Rejected Applications</a>
                                             </div>
                                         </li>
                                         <li class="nav-item"><a href="#" data-toggle="dropdown" role="button" aria-expanded="false" class="nav-link dropdown-toggle"> <span class="mini-dn">Reports</span> <span class="indicator-right-menu mini-dn"></span></a>
                                             <div role="menu" class="dropdown-menu left-menu-dropdown animated flipInX">
-                                                <a href="between-dates-report.php" class="dropdown-item" style="color:black;">Birth Reports</a>
-                                                <a href="betweens-dates-report.php" class="dropdown-item" style="color:black;">Death Reports</a>
+                                                <a href="between-dates-report.php" class="dropdown-item" style="color:black;">Date Range Reports</a>
                                             </div>
                                         </li>
                                     </ul>

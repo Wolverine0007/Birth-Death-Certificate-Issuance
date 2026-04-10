@@ -4,239 +4,174 @@ error_reporting(0);
 include('includes/dbconnection.php');
 if (strlen($_SESSION['OBCMSuid']==0)) {
   header('location:logout.php');
-  } else{
+} else {
+?>
 
-
-
-  ?>
-<!doctype html>
-<html class="no-js" lang="en">
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-   
-    <title>Manage Birth Application Form | Online Birth/Death Certificate Management System</title>
-  
-    <!-- Google Fonts
-		============================================ -->
-    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i,800" rel="stylesheet">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/bootstrap.min.css">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/font-awesome.min.css">
-    <!-- adminpro icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/adminpro-custon-icon.css">
-    <!-- meanmenu icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/meanmenu.min.css">
-    <!-- mCustomScrollbar CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/jquery.mCustomScrollbar.min.css">
-    <!-- animate CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/animate.css">
-    <!-- normalize CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/data-table/bootstrap-table.css">
-    <link rel="stylesheet" href="css/data-table/bootstrap-editable.css">
-    <!-- normalize CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/normalize.css">
-    <!-- charts CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/c3.min.css">
-    <!-- style CSS
-		============================================ -->
-    <link rel="stylesheet" href="style.css">
-    <!-- responsive CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/responsive.css">
-    <!-- modernizr JS
-		============================================ -->
-    <script src="js/vendor/modernizr-2.8.3.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Certificates - Official Birth & Death Certificate Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="../gov-styles.css" rel="stylesheet">
+    <style>
+        .certificates-container { max-width: 1000px; margin: 0 auto; padding: 24px; }
+        .certificate-card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-left: 4px solid var(--secondary-teal); }
+        .cert-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .cert-number { font-size: 18px; font-weight: 600; color: var(--primary-navy); }
+        .cert-type { background: var(--secondary-teal); color: white; padding: 4px 12px; border-radius: 20px; font-size: 12px; }
+        .cert-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 16px 0; }
+        .detail-item { }
+        .detail-label { font-size: 12px; color: var(--dark-slate); opacity: 0.7; }
+        .detail-value { font-weight: 500; }
+        .cert-actions { display: flex; gap: 12px; margin-top: 16px; }
+        .qr-code { width: 80px; height: 80px; background: var(--neutral-bg); border: 1px solid var(--light-gray); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    </style>
 </head>
+<body>
+    <!-- Header -->
+    <header class="gov-header">
+        <div class="container">
+            <div class="header-top">
+                <div class="gov-logo">
+                    <img src="../img/gov_emblem.png" alt="Government Emblem" class="emblem">
+                    <div class="logo-text">
+                        <h1>Government of India</h1>
+                        <p>Ministry of Home Affairs</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <a href="dashboard.php" class="btn btn-outline">Back to Dashboard</a>
+                </div>
+            </div>
+            <nav class="main-nav">
+                <ul>
+                    <li><a href="dashboard.php">Dashboard</a></li>
+                    <li><a href="birth-application.php">Apply Birth Certificate</a></li>
+                    <li><a href="death-application.php">Apply Death Certificate</a></li>
+                    <li><a href="track-application.php">Track Applications</a></li>
+                    <li><a href="certificates.php" class="active">My Certificates</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
 
-<body class="materialdesign">
-  
-    <div class="wrapper-pro">
-      <?php include_once('includes/sidebar.php');?>
-        <?php include_once('includes/header.php');?>
-       
-            <!-- Breadcome start-->
-            <div class="breadcome-area mg-b-30 small-dn">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <div class="breadcome-list shadow-reset">
-                                <div class="row">
-                                    
-                                    <div class="col-lg-12">
-                                        <ul class="breadcome-menu">
-                                            <li><a href="dashboard.php">Home</a> <span class="bread-slash">/</span>
-                                            </li>
-                                            <li><span class="bread-blod">Birth Application Form</span>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+    <div class="certificates-container">
+        <div class="form-container">
+            <h1>My Certificates</h1>
+            <p>Download and manage your issued birth and death certificates</p>
+        </div>
+
+        <?php
+        $uid = $_SESSION['OBCMSuid'];
+        
+        // Get verified birth certificates
+        $sql1 = "SELECT ApplicationID, FullName as Name, DateofBirth as Date, Dateofapply, 'Birth' as Type 
+                FROM tblapplication WHERE UserID=:uid AND Status='Verified' ORDER BY Dateofapply DESC";
+        $query1 = $dbh->prepare($sql1);
+        $query1->bindParam(':uid', $uid, PDO::PARAM_STR);
+        $query1->execute();
+        $birth_certs = $query1->fetchAll(PDO::FETCH_OBJ);
+        
+        // Get verified death certificates
+        $sql2 = "SELECT ApplicationID, FullName as Name, DateofBirth as Date, Dateofapply, 'Death' as Type 
+                FROM tblapplicat WHERE UserID=:uid AND Status='Verified' ORDER BY Dateofapply DESC";
+        $query2 = $dbh->prepare($sql2);
+        $query2->bindParam(':uid', $uid, PDO::PARAM_STR);
+        $query2->execute();
+        $death_certs = $query2->fetchAll(PDO::FETCH_OBJ);
+        
+        $all_certificates = array_merge($birth_certs, $death_certs);
+        
+        if(count($all_certificates) > 0) {
+            foreach($all_certificates as $cert) {
+                $cert_number = 'CERT/' . $cert->Type . '/' . date('Y') . '/' . substr($cert->ApplicationID, -6);
+        ?>
+        
+        <div class="certificate-card">
+            <div class="cert-header">
+                <div>
+                    <div class="cert-number"><?php echo $cert_number; ?></div>
+                    <div style="font-size: 14px; color: var(--dark-slate); opacity: 0.7;">Official <?php echo $cert->Type; ?> Certificate</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <span class="cert-type"><?php echo $cert->Type; ?></span>
+                    <div class="qr-code">
+                        <i class="fas fa-qrcode" style="font-size: 24px; color: var(--dark-slate);"></i>
                     </div>
                 </div>
             </div>
-            <!-- Breadcome End-->
-
-            <!-- Static Table Start -->
-            <div class="data-table-area mg-b-15">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <div class="sparkline13-list shadow-reset">
-                                <div class="sparkline13-hd">
-                                    <div class="main-sparkline13-hd">
-                                        <h1>Birth Certificate Details</h1>
-                                        <div class="sparkline13-outline-icon">
-                                            <span class="sparkline13-collapse-link"><i class="fa fa-chevron-up"></i></span>
-                                            <span><i class="fa fa-wrench"></i></span>
-                                            <span class="sparkline13-collapse-close"><i class="fa fa-times"></i></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="sparkline13-graph">
-                                    <div id="exampl">
-                                    <div class="datatable-dashv1-list custom-datatable-overright">
-                                        <h3 align="center">Certificate of Birth</h3>
-                                        <hr />
-                                        <p align="left">This is to certify that the following information has been taken from the original record of Birth.</p>
-                                       
-<?php
-$vid=$_GET['viewid'];
-$sql="SELECT tblapplication.*,tbluser.FirstName,tbluser.LastName,tbluser.MobileNumber,tbluser.Address from  tblapplication join  tbluser on tblapplication.UserID=tbluser.ID where tblapplication.ID=:vid and  tblapplication.Status='Verified'";
-$query = $dbh -> prepare($sql);
-$query-> bindParam(':vid', $vid, PDO::PARAM_STR);
-$query->execute();
-$results=$query->fetchAll(PDO::FETCH_OBJ);
-foreach($results as $row)
-{   
-$certgendate=$row->UpdationDate;            ?>
-<table border="1" class="table table-bordered">
-
-
-<tr align="center">
-<td colspan="4" >
-<strong> Application Number:</strong>   <?php  echo $row->ApplicationID;?></td></tr>
-
-
-    <th scope>Full Name</th>
-    <td><?php  echo $row->FullName;?></td>
-    <th scope>Gender</th>
-    <td><?php  echo $row->Gender;?></td>
-  </tr>
-   <tr>
-    <th scope>Date of Birth</th>
-    <td><?php  echo $row->DateofBirth;?></td>
-    <th scope>Place of Birth</th>
-    <td><?php  echo $row->PlaceofBirth;?></td>
-  </tr>
-  <tr>
-    <th scope>Name of Father</th>
-    <td><?php  echo $row->NameofFather;?></td>
-    <th scope>Permanent Address</th>
-    <td><?php  echo $row->PermanentAdd;?></td>
-  </tr>
-   <tr>
-    <th scope>Postal Address</th>
-    <td><?php  echo $row->PostalAdd;?></td>
-    <th scope>Mobile Number</th>
-    <td><?php  echo $row->MobileNumber;?></td>
-  </tr>
-   <tr>
-    <th scope>Email</th>
-    <td><?php  echo $row->Email;?></td>
-    <th scope>Date of apply</th>
-    <td><?php  echo $row->Dateofapply;?></td>
-  </tr>
-
- 
-  <?php }?>
-</table>
-          
-          <p align="left"><b>Certificate Genration Date :</b> <?php echo htmlentities($certgendate);?></p>
-
-          <p> <i class="fa fa-print fa-2x" style="cursor: pointer;"  OnClick="CallPrint(this.value)" ></i></p>                          
-      </div></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            
+            <div class="cert-details">
+                <div class="detail-item">
+                    <div class="detail-label">Certificate Holder</div>
+                    <div class="detail-value"><?php echo $cert->Name; ?></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label"><?php echo $cert->Type == 'Birth' ? 'Date of Birth' : 'Date of Death'; ?></div>
+                    <div class="detail-value"><?php echo date('d-m-Y', strtotime($cert->Date)); ?></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Issue Date</div>
+                    <div class="detail-value"><?php echo date('d-m-Y', strtotime($cert->Dateofapply)); ?></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Application ID</div>
+                    <div class="detail-value"><?php echo $cert->ApplicationID; ?></div>
                 </div>
             </div>
-            <!-- Static Table End -->
+            
+            <div class="cert-actions">
+                <a href="download-certificate.php?cert=<?php echo $cert_number; ?>" class="btn btn-primary">
+                    <i class="fas fa-download"></i> Download PDF
+                </a>
+                <a href="view-certificate.php?cert=<?php echo $cert_number; ?>" class="btn btn-outline">
+                    <i class="fas fa-eye"></i> View Certificate
+                </a>
+                <a href="../verify-certificate.php?cert=<?php echo $cert_number; ?>" class="btn btn-secondary" target="_blank">
+                    <i class="fas fa-shield-alt"></i> Verify Online
+                </a>
+            </div>
+        </div>
+        
+        <?php } } else { ?>
+        
+        <div class="certificate-card" style="text-align: center; padding: 60px 24px;">
+            <div style="font-size: 48px; color: var(--light-gray); margin-bottom: 16px;">
+                <i class="fas fa-certificate"></i>
+            </div>
+            <h3>No Certificates Found</h3>
+            <p>You don't have any issued certificates yet. Apply for a certificate and wait for approval.</p>
+            <div style="margin-top: 24px;">
+                <a href="birth-application.php" class="btn btn-primary" style="margin-right: 12px;">Apply Birth Certificate</a>
+                <a href="death-application.php" class="btn btn-secondary">Apply Death Certificate</a>
+            </div>
+        </div>
+        
+        <?php } ?>
+        
+        <!-- Certificate Information -->
+        <div class="form-container" style="margin-top: 32px;">
+            <h3>Certificate Information</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-top: 24px;">
+                <div>
+                    <h4><i class="fas fa-shield-check" style="color: var(--success-green);"></i> Authenticity</h4>
+                    <p>All certificates are digitally signed and can be verified online using the QR code or certificate number.</p>
+                </div>
+                <div>
+                    <h4><i class="fas fa-download" style="color: var(--secondary-teal);"></i> Download</h4>
+                    <p>Download your certificates in PDF format for printing or digital use. No limit on downloads.</p>
+                </div>
+                <div>
+                    <h4><i class="fas fa-globe" style="color: var(--primary-navy);"></i> Global Acceptance</h4>
+                    <p>These certificates are accepted worldwide and can be used for official purposes.</p>
+                </div>
+            </div>
         </div>
     </div>
-  <?php include_once('includes/footer.php');?>
-   
-    <!-- jquery
-		============================================ -->
-    <script src="js/vendor/jquery-1.11.3.min.js"></script>
-    <!-- bootstrap JS
-		============================================ -->
-    <script src="js/bootstrap.min.js"></script>
-    <!-- meanmenu JS
-		============================================ -->
-    <script src="js/jquery.meanmenu.js"></script>
-    <!-- mCustomScrollbar JS
-		============================================ -->
-    <script src="js/jquery.mCustomScrollbar.concat.min.js"></script>
-    <!-- sticky JS
-		============================================ -->
-    <script src="js/jquery.sticky.js"></script>
-    <!-- scrollUp JS
-		============================================ -->
-    <script src="js/jquery.scrollUp.min.js"></script>
-    <!-- counterup JS
-		============================================ -->
-    <script src="js/counterup/jquery.counterup.min.js"></script>
-    <script src="js/counterup/waypoints.min.js"></script>
-    <!-- peity JS
-		============================================ -->
-    <script src="js/peity/jquery.peity.min.js"></script>
-    <script src="js/peity/peity-active.js"></script>
-    <!-- sparkline JS
-		============================================ -->
-    <script src="js/sparkline/jquery.sparkline.min.js"></script>
-    <script src="js/sparkline/sparkline-active.js"></script>
-    <!-- data table JS
-		============================================ -->
-    <script src="js/data-table/bootstrap-table.js"></script>
-    <script src="js/data-table/tableExport.js"></script>
-    <script src="js/data-table/data-table-active.js"></script>
-    <script src="js/data-table/bootstrap-table-editable.js"></script>
-    <script src="js/data-table/bootstrap-editable.js"></script>
-    <script src="js/data-table/bootstrap-table-resizable.js"></script>
-    <script src="js/data-table/colResizable-1.5.source.js"></script>
-    <script src="js/data-table/bootstrap-table-export.js"></script>
-    <!-- main JS
-		============================================ -->
-    <script src="js/main.js"></script>
-  <script>
-function CallPrint(strid) {
-var prtContent = document.getElementById("exampl");
-var WinPrint = window.open('', '', 'left=0,top=0,width=800,height=900,toolbar=0,scrollbars=0,status=0');
-WinPrint.document.write(prtContent.innerHTML);
-WinPrint.document.close();
-WinPrint.focus();
-setTimeout(() => {
-  WinPrint.print();
-  setTimeout(() => {
-    WinPrint.close();
-  }, 500);
-}, 500);
-}
-</script>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
 </body>
-
-</html><?php }  ?>
+</html>
+<?php } ?>

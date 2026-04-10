@@ -42,31 +42,25 @@ foreach($results as $row)
                         </li>
                         <li class="nav-item"><a href="#" data-toggle="dropdown" role="button" aria-expanded="false" class="nav-link dropdown-toggle"><i class="fa big-icon fa-table"></i> <span class="mini-dn">Birth Records</span> <span class="indicator-right-menu mini-dn"><i class="fa indicator-mn fa-angle-left"></i></span></a>
                             <div role="menu" class="dropdown-menu left-menu-dropdown animated flipInX">
-                                <a href="new-birth-application.php" class="dropdown-item">New Record</a>
-                                <a href="verified-birth-application.php" class="dropdown-item">Verified Record(s)</a>
-                                <a href="rejected-birth-application.php" class="dropdown-item">Rejected</a>
-                                <a href="all-birth-application.php" class="dropdown-item">All Record(s)</a>
+                                <a href="all-birth-application.php" class="dropdown-item">All Applications</a>
+                                <a href="verified-birth-application.php" class="dropdown-item">Verified Applications</a>
+                                <a href="rejected-birth-application.php" class="dropdown-item">Rejected Applications</a>
                             </div>
                         </li>
                         <li class="nav-item"><a href="#" data-toggle="dropdown" role="button" aria-expanded="false" class="nav-link dropdown-toggle"><i class="fa big-icon fa-table"></i> <span class="mini-dn">Death Records</span> <span class="indicator-right-menu mini-dn"><i class="fa indicator-mn fa-angle-left"></i></span></a>
                             <div role="menu" class="dropdown-menu left-menu-dropdown animated flipInX">
-                                <a href="new-death-application.php" class="dropdown-item">New Record</a>
-                                <a href="verified-death-application.php" class="dropdown-item">Verified Record(s)</a>
-                                <a href="rejected-death-application.php" class="dropdown-item">Rejected</a>
-                                <a href="all-death-application.php" class="dropdown-item">All Record(s)</a>
+                                <a href="all-death-application.php" class="dropdown-item">All Applications</a>
+                                <a href="verified-death-application.php" class="dropdown-item">Verified Applications</a>
+                                <a href="rejected-death-application.php" class="dropdown-item">Rejected Applications</a>
                             </div>
                         </li>
                         <li class="nav-item"><a href="#" data-toggle="dropdown" role="button" aria-expanded="false" class="nav-link dropdown-toggle"><i class="fa big-icon fa-files-o"></i> <span class="mini-dn">Reports</span> <span class="indicator-right-menu mini-dn"><i class="fa indicator-mn fa-angle-left"></i></span></a>
                             <div role="menu" class="dropdown-menu left-menu-dropdown animated flipInX">
-                                <a href="between-dates-report.php" class="dropdown-item">Birth Reports</a>
-                                <a href="betweens-dates-report.php" class="dropdown-item">Death Reports</a>
+                                <a href="between-dates-report.php" class="dropdown-item">Date Range Reports</a>
                             </div>
                         </li>
-                        <li class="nav-item"><a href="#" data-toggle="dropdown" role="button" aria-expanded="false" class="nav-link dropdown-toggle"><i class="fa fa-search"></i> <span class="mini-dn">Search Record</span> <span class="indicator-right-menu mini-dn"><i class="fa indicator-mn fa-angle-left"></i></span></a>
-                            <div role="menu" class="dropdown-menu left-menu-dropdown animated flipInX">
-                                <a href="search.php" class="dropdown-item">Search Birth Record</a>
-                                <a href="searchs.php" class="dropdown-item">Search Death Record</a>
-                            </div>
+                        <li class="nav-item">
+                            <a href="searchs.php" role="button" aria-expanded="false"><i class="fa fa-search"></i> <span class="mini-dn">Search Records</span> </a>
                         </li>
                       
                     </ul>

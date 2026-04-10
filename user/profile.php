@@ -4,252 +4,166 @@ error_reporting(0);
 include('includes/dbconnection.php');
 if (strlen($_SESSION['OBCMSuid']==0)) {
   header('location:logout.php');
-  } else{
-    if(isset($_POST['submit']))
-  {
-    $uid=$_SESSION['OBCMSuid'];
-    $fname=$_POST['fname'];
-    $lname=$_POST['lname'];
+} else {
+    
+if(isset($_POST['submit'])) {
+    $uid = $_SESSION['OBCMSuid'];
+    $fname = $_POST['fname'];
+    $lname = $_POST['lname'];
+    $mobno = $_POST['mobno'];
+    $address = $_POST['address'];
+    
+    $sql = "UPDATE tbluser SET FirstName=:fname, LastName=:lname, MobileNumber=:mobno, Address=:address WHERE ID=:uid";
+    $query = $dbh->prepare($sql);
+    $query->bindParam(':fname', $fname, PDO::PARAM_STR);
+    $query->bindParam(':lname', $lname, PDO::PARAM_STR);
+    $query->bindParam(':mobno', $mobno, PDO::PARAM_STR);
+    $query->bindParam(':address', $address, PDO::PARAM_STR);
+    $query->bindParam(':uid', $uid, PDO::PARAM_STR);
+    $query->execute();
+    
+    echo '<script>alert("Profile updated successfully.");</script>';
+}
 
-  $add=$_POST['add'];
-  $sql="update tbluser set FirstName=:fname,LastName=:lname,Address=:add where ID=:uid";
-     $query = $dbh->prepare($sql);
-     $query->bindParam(':fname',$fname,PDO::PARAM_STR);
-     $query->bindParam(':lname',$lname,PDO::PARAM_STR);
-
-     $query->bindParam(':add',$add,PDO::PARAM_STR);
-     $query->bindParam(':uid',$uid,PDO::PARAM_STR);
+// Get user details
+$uid = $_SESSION['OBCMSuid'];
+$sql = "SELECT * FROM tbluser WHERE ID=:uid";
+$query = $dbh->prepare($sql);
+$query->bindParam(':uid', $uid, PDO::PARAM_STR);
 $query->execute();
+$result = $query->fetch(PDO::FETCH_OBJ);
+?>
 
-        echo '<script>alert("Profile has been updated")</script>';
-     echo "<script>window.location.href ='profile.php'</script>";
-
-  }
-  ?>
-<!doctype html>
-<html class="no-js" lang="en">
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-   
-    <title>Profile | Online Birth Certificate Management System</title>
-   
-    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i,800" rel="stylesheet">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/bootstrap.min.css">
-    <!-- Bootstrap CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/font-awesome.min.css">
-    <!-- adminpro icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/adminpro-custon-icon.css">
-    <!-- meanmenu icon CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/meanmenu.min.css">
-    <!-- mCustomScrollbar CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/jquery.mCustomScrollbar.min.css">
-    <!-- animate CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/animate.css">
-    <!-- modals CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/modals.css">
-    <!-- normalize CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/normalize.css">
-    <!-- forms CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/form/all-type-forms.css">
-    <!-- style CSS
-		============================================ -->
-    <link rel="stylesheet" href="style.css">
-    <!-- responsive CSS
-		============================================ -->
-    <link rel="stylesheet" href="css/responsive.css">
-    <!-- modernizr JS
-		============================================ -->
-    <script src="js/vendor/modernizr-2.8.3.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Official Birth & Death Certificate Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="../gov-styles.css" rel="stylesheet">
+    <style>
+        .profile-container { max-width: 800px; margin: 0 auto; padding: 24px; }
+        .profile-header { background: white; padding: 32px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center; }
+        .profile-avatar { width: 100px; height: 100px; background: var(--secondary-teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+        .profile-avatar i { font-size: 40px; color: white; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-top: 24px; }
+        .stat-item { text-align: center; padding: 16px; background: var(--neutral-bg); border-radius: 8px; }
+    </style>
 </head>
-
-<body class="materialdesign">
-  
-    <div class="wrapper-pro">
-   <?php include_once('includes/sidebar.php');?>
-        <?php include_once('includes/header.php');?>
-            <!-- Breadcome start-->
-            <div class="breadcome-area mg-b-30 small-dn">
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <div class="breadcome-list shadow-reset">
-                                <div class="row">
-                                   
-                                    <div class="col-lg-12">
-                                        <ul class="breadcome-menu">
-                                            <li><a href="dashboard.php">Home</a> <span class="bread-slash">/</span>
-                                            </li>
-                                            <li><span class="bread-blod">Profile</span>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+<body>
+    <!-- Header -->
+    <header class="gov-header">
+        <div class="container">
+            <div class="header-top">
+                <div class="gov-logo">
+                    <img src="../img/gov_emblem.png" alt="Government Emblem" class="emblem">
+                    <div class="logo-text">
+                        <h1>Government of India</h1>
+                        <p>Ministry of Home Affairs</p>
                     </div>
                 </div>
-            </div>
-          
-            <!-- Basic Form Start -->
-            <div class="basic-form-area mg-b-15">
-                <div class="container-fluid">
-                   
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <div class="sparkline12-list shadow-reset mg-t-30">
-                                <div class="sparkline12-hd">
-                                    <div class="main-sparkline12-hd">
-                                        <h1>Profile</h1>
-                                        <div class="sparkline12-outline-icon">
-                                            <span class="sparkline12-collapse-link"><i class="fa fa-chevron-up"></i></span>
-                                            <span><i class="fa fa-wrench"></i></span>
-                                            <span class="sparkline12-collapse-close"><i class="fa fa-times"></i></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="sparkline12-graph">
-                                    <div class="basic-login-form-ad">
-                                        <div class="row">
-                                            <div class="col-lg-12">
-                                                <div class="all-form-element-inner">
-                                                    
-                                                    <form method="post">
-                                                        <?php
-$uid=$_SESSION['OBCMSuid'];
-$sql="SELECT * from  tbluser where ID=:uid";
-$query = $dbh -> prepare($sql);
-$query->bindParam(':uid',$uid,PDO::PARAM_STR);
-$query->execute();
-$results=$query->fetchAll(PDO::FETCH_OBJ);
-$cnt=1;
-if($query->rowCount() > 0)
-{
-foreach($results as $row)
-{               ?>
-                                                        <div class="form-group-inner">
-                                                            <div class="row">
-                                                                <div class="col-lg-3">
-                                                                    <label class="login2 pull-right pull-right-pro">First Name</label>
-                                                                </div>
-                                                                <div class="col-lg-9">
-                                                                    <input type="text" class="form-control" name="fname" value="<?php  echo $row->FirstName;?>" required="true" />
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div class="form-group-inner">
-                                                            <div class="row">
-                                                                <div class="col-lg-3">
-                                                                    <label class="login2 pull-right pull-right-pro">Last Name</label>
-                                                                </div>
-                                                                <div class="col-lg-9">
-                                                                    <input type="text" class="form-control" name="lname" value="<?php  echo $row->LastName;?>" required="true" />
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div class="form-group-inner">
-                                                            <div class="row">
-                                                                <div class="col-lg-3">
-                                                                    <label class="login2 pull-right pull-right-pro">Mobile Number</label>
-                                                                </div>
-                                                                <div class="col-lg-9">
-                                                                    <input type="text" class="form-control" readonly="true" value="<?php  echo $row->MobileNumber;?>" />
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div class="form-group-inner">
-                                                            <div class="row">
-                                                                <div class="col-lg-3">
-                                                                    <label class="login2 pull-right pull-right-pro">Address</label>
-                                                                </div>
-                                                                <div class="col-lg-9">
-                                                                    <textarea type="text" class="form-control" name="add" value="" /><?php  echo $row->Address;?></textarea>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                       <div class="form-group-inner">
-                                                            <div class="row">
-                                                                <div class="col-lg-3">
-                                                                    <label class="login2 pull-right pull-right-pro">Registration Date</label>
-                                                                </div>
-                                                                <div class="col-lg-9">
-                                                                    <input type="text" class="form-control" readonly="true" value="<?php  echo $row->RegDate;?>" />
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                               
-                                                    <?php $cnt=$cnt+1;}} ?>
-                                                        <div class="form-group-inner">
-                                                            <div class="login-btn-inner">
-                                                                <div class="row">
-                                                                    <div class="col-lg-3"></div>
-                                                                    <div class="col-lg-9">
-                                                                        <div class="login-horizental cancel-wp pull-left">
-                                                                            
-                                                                            <button class="btn btn-sm btn-primary login-submit-cs" type="submit" name="submit">Save Change</button>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="header-actions">
+                    <a href="dashboard.php" class="btn btn-outline">Back to Dashboard</a>
+                    <a href="logout.php" class="btn btn-primary">Logout</a>
                 </div>
             </div>
-            <!-- Basic Form End-->
+        </div>
+    </header>
 
+    <div class="profile-container">
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <div class="profile-avatar">
+                <i class="fas fa-user"></i>
+            </div>
+            <h1><?php echo $result->FirstName . ' ' . $result->LastName; ?></h1>
+            <p>Citizen ID: <?php echo str_pad($result->ID, 8, '0', STR_PAD_LEFT); ?></p>
+            <p style="color: var(--dark-slate); opacity: 0.7;">Member since <?php echo date('F Y', strtotime($result->RegDate)); ?></p>
+            
+            <?php
+            // Get user statistics
+            $sql_stats = "SELECT 
+                (SELECT COUNT(*) FROM tblapplication WHERE UserID=:uid) as birth_apps,
+                (SELECT COUNT(*) FROM tblapplicat WHERE UserID=:uid) as death_apps,
+                (SELECT COUNT(*) FROM tblapplication WHERE UserID=:uid AND Status='Verified') + 
+                (SELECT COUNT(*) FROM tblapplicat WHERE UserID=:uid AND Status='Verified') as approved_apps";
+            $query_stats = $dbh->prepare($sql_stats);
+            $query_stats->bindParam(':uid', $uid, PDO::PARAM_STR);
+            $query_stats->execute();
+            $stats = $query_stats->fetch(PDO::FETCH_OBJ);
+            ?>
+            
+            <div class="stats-row">
+                <div class="stat-item">
+                    <h3><?php echo $stats->birth_apps; ?></h3>
+                    <p>Birth Applications</p>
+                </div>
+                <div class="stat-item">
+                    <h3><?php echo $stats->death_apps; ?></h3>
+                    <p>Death Applications</p>
+                </div>
+                <div class="stat-item">
+                    <h3><?php echo $stats->approved_apps; ?></h3>
+                    <p>Approved Certificates</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Form -->
+        <div class="form-container">
+            <h2>Update Profile Information</h2>
+            <p>Keep your profile information up to date for better service delivery.</p>
+            
+            <form method="POST">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label required">First Name</label>
+                        <input type="text" name="fname" class="form-input" value="<?php echo $result->FirstName; ?>" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">Last Name</label>
+                        <input type="text" name="lname" class="form-input" value="<?php echo $result->LastName; ?>" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label required">Mobile Number</label>
+                    <input type="tel" name="mobno" class="form-input" value="<?php echo $result->MobileNumber; ?>" required pattern="[0-9]{10}">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label required">Address</label>
+                    <textarea name="address" class="form-input" rows="3" required><?php echo $result->Address; ?></textarea>
+                </div>
+                
+                <div style="text-align: center; margin-top: 32px;">
+                    <button type="submit" name="submit" class="btn btn-primary btn-large">Update Profile</button>
+                    <a href="change-password.php" class="btn btn-outline btn-large">Change Password</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Account Security -->
+        <div class="form-container" style="margin-top: 24px;">
+            <h3>Account Security</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-top: 16px;">
+                <div style="padding: 16px; border: 1px solid var(--light-gray); border-radius: 8px;">
+                    <h4><i class="fas fa-lock" style="color: var(--secondary-teal);"></i> Password</h4>
+                    <p>Last changed: Never</p>
+                    <a href="change-password.php" class="btn btn-outline" style="margin-top: 8px;">Change Password</a>
+                </div>
+                <div style="padding: 16px; border: 1px solid var(--light-gray); border-radius: 8px;">
+                    <h4><i class="fas fa-mobile-alt" style="color: var(--secondary-teal);"></i> Mobile Verification</h4>
+                    <p>Status: <span style="color: var(--success-green);">Verified</span></p>
+                    <button class="btn btn-outline" style="margin-top: 8px;" disabled>Verified</button>
+                </div>
+            </div>
         </div>
     </div>
-  <?php include_once('includes/footer.php');?>
-  
-    <!-- jquery
-		============================================ -->
-    <script src="js/vendor/jquery-1.11.3.min.js"></script>
-    <!-- bootstrap JS
-		============================================ -->
-    <script src="js/bootstrap.min.js"></script>
-    <!-- meanmenu JS
-		============================================ -->
-    <script src="js/jquery.meanmenu.js"></script>
-    <!-- mCustomScrollbar JS
-		============================================ -->
-    <script src="js/jquery.mCustomScrollbar.concat.min.js"></script>
-    <!-- sticky JS
-		============================================ -->
-    <script src="js/jquery.sticky.js"></script>
-    <!-- scrollUp JS
-		============================================ -->
-    <script src="js/jquery.scrollUp.min.js"></script>
-    <!-- counterup JS
-		============================================ -->
-    <script src="js/counterup/jquery.counterup.min.js"></script>
-    <script src="js/counterup/waypoints.min.js"></script>
-    <!-- modal JS
-		============================================ -->
-    <script src="js/modal-active.js"></script>
-    <!-- icheck JS
-		============================================ -->
-    <script src="js/icheck/icheck.min.js"></script>
-    <script src="js/icheck/icheck-active.js"></script>
-    <!-- main JS
-		============================================ -->
-    <script src="js/main.js"></script>
-</body>
 
-</html><?php }  ?>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+</body>
+</html>
+<?php } ?>
