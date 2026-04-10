@@ -2,6 +2,8 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
+include('../includes/email-helper.php');
+include('../includes/email-templates.php');
 if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
     header('location:logout.php');
     exit;
@@ -20,6 +22,38 @@ if(isset($_POST['submit'])) {
     $query->execute();
 
     logAuditTrail($dbh, $_SESSION['OBCMSaid'], 'Update Death Application Status', 'tbl_death_applications', $vid, null, ['status' => $status, 'verifier_remarks' => $remark]);
+
+    // Auto-create certificate on approval
+    if ($status === 'Approved') {
+        $certNumber = 'CERT/DR/' . date('Y') . '/' . substr($vid, -6);
+        $nameQ = $dbh->prepare("SELECT deceased_name, declarant_email, declarant_name FROM tbl_death_applications WHERE application_id = :id");
+        $nameQ->execute([':id' => $vid]);
+        $nameRow = $nameQ->fetch();
+        $issuedTo = $nameRow ? $nameRow->deceased_name : 'Unknown';
+        $verifyUrl = 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . '/verify-certificate.php?cert=' . urlencode($certNumber);
+
+        $checkQ = $dbh->prepare("SELECT id FROM tbl_certificates WHERE application_id = :id");
+        $checkQ->execute([':id' => $vid]);
+        if ($checkQ->rowCount() == 0) {
+            $dbh->prepare("INSERT INTO tbl_certificates (certificate_number, application_id, application_type, certificate_type, issued_by, issued_to, verification_url) VALUES (:cert, :appid, 'Death', 'Original', :admin, :to, :url)")
+                ->execute([':cert' => $certNumber, ':appid' => $vid, ':admin' => $_SESSION['OBCMSaid'], ':to' => $issuedTo, ':url' => $verifyUrl]);
+            $dbh->prepare("UPDATE tbl_death_applications SET certificate_number = :cert, certificate_issued_date = NOW() WHERE application_id = :id")
+                ->execute([':cert' => $certNumber, ':id' => $vid]);
+        }
+
+        // Send approval + certificate email
+        if ($nameRow && !empty($nameRow->declarant_email)) {
+            sendEmail($nameRow->declarant_email, 'Application Approved - ' . SITE_NAME, getStatusUpdateEmail($nameRow->declarant_name, $vid, 'Death', 'Approved', $remark));
+            sendEmail($nameRow->declarant_email, 'Certificate Ready - ' . SITE_NAME, getCertificateReadyEmail($nameRow->declarant_name, $certNumber, $verifyUrl));
+        }
+    } elseif ($status === 'Rejected') {
+        $emailQ = $dbh->prepare("SELECT declarant_email, declarant_name FROM tbl_death_applications WHERE application_id = :id");
+        $emailQ->execute([':id' => $vid]);
+        $emailRow = $emailQ->fetch();
+        if ($emailRow && !empty($emailRow->declarant_email)) {
+            sendEmail($emailRow->declarant_email, 'Application Status Update - ' . SITE_NAME, getStatusUpdateEmail($emailRow->declarant_name, $vid, 'Death', 'Rejected', $remark));
+        }
+    }
 
     $_SESSION['success_message'] = "Application status updated successfully";
     header('location:all-death-application.php');

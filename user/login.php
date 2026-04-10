@@ -2,6 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
+include('../includes/gov-ui-components.php');
 
 if(isset($_POST['login'])) {
     $mobno = trim($_POST['mobno']);
@@ -72,6 +73,8 @@ if(isset($_POST['login'])) {
     </style>
 </head>
 <body>
+    <?php renderTricolorStripe(); ?>
+    <?php renderAccessibilityToolbar('../js/accessibility.js'); ?>
     <!-- Header -->
     <header class="gov-header">
         <div class="container">
@@ -123,6 +126,7 @@ if(isset($_POST['login'])) {
         </div>
     </div>
 
+    <?php renderGovFooter(); ?>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
 </body>
 </html>

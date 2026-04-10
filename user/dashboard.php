@@ -2,6 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
+include('../includes/gov-ui-components.php');
 if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
 } else {
@@ -28,6 +29,8 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     </style>
 </head>
 <body>
+    <?php renderTricolorStripe(); ?>
+    <?php renderAccessibilityToolbar('../js/accessibility.js'); ?>
     <!-- Header -->
     <header class="gov-header">
         <div class="container">
@@ -125,6 +128,34 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
             </div>
         </div>
 
+        <!-- My Applications Progress -->
+        <div style="background: white; padding: 32px; border-radius: 12px; margin-bottom: 32px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h2 style="margin-bottom: 24px;">My Applications Progress</h2>
+            <?php
+            $sql_progress = "SELECT application_id as ApplicationID, 'Birth' as Type, status as Status FROM tbl_birth_applications WHERE user_id=:uid
+                    UNION ALL
+                    SELECT application_id as ApplicationID, 'Death' as Type, status as Status FROM tbl_death_applications WHERE user_id=:uid
+                    ORDER BY ApplicationID DESC LIMIT 10";
+            $query_progress = $dbh->prepare($sql_progress);
+            $query_progress->bindParam(':uid', $uid, PDO::PARAM_STR);
+            $query_progress->execute();
+            $progress_results = $query_progress->fetchAll(PDO::FETCH_OBJ);
+
+            if($query_progress->rowCount() > 0) {
+                foreach($progress_results as $app) {
+            ?>
+            <div style="margin-bottom: 24px; padding: 16px; border: 1px solid var(--light-gray); border-radius: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <strong><?php echo $app->ApplicationID; ?></strong>
+                    <span style="background: var(--secondary-teal); color: white; padding: 2px 10px; border-radius: 12px; font-size: 12px;"><?php echo $app->Type; ?></span>
+                </div>
+                <?php renderProgressStepper($app->Status); ?>
+            </div>
+            <?php } } else { ?>
+            <p style="text-align: center; color: var(--dark-slate);">No applications yet. Start by applying for a certificate.</p>
+            <?php } ?>
+        </div>
+
         <!-- Quick Actions -->
         <h2 style="margin-bottom: 24px;">Quick Actions</h2>
         <div class="services-grid">
@@ -208,6 +239,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         </div>
     </div>
 
+    <?php renderGovFooter(); ?>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
 </body>
 </html>

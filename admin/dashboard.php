@@ -131,6 +131,54 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                 <h3><?php echo $approved_total; ?></h3>
                 <p>Approved</p>
             </div>
+
+            <?php
+            // Compute avg processing time
+            $avgQ = $dbh->query("SELECT AVG(TIMESTAMPDIFF(HOUR, created_at, updated_at)) as avg_h FROM tbl_birth_applications WHERE status IN ('Approved','Rejected')");
+            $avgRow = $avgQ->fetch(PDO::FETCH_OBJ);
+            $avgHours = ($avgRow && $avgRow->avg_h) ? round($avgRow->avg_h, 1) : 0;
+
+            // Compute approval rate
+            $sql_rejected = "SELECT
+                (SELECT COUNT(*) FROM tbl_birth_applications WHERE status='Rejected') +
+                (SELECT COUNT(*) FROM tbl_death_applications WHERE status='Rejected') as count";
+            $query_rejected = $dbh->prepare($sql_rejected);
+            $query_rejected->execute();
+            $rejected_total = $query_rejected->fetch(PDO::FETCH_OBJ)->count;
+            $approvalRate = ($approved_total + $rejected_total) > 0 ? round(($approved_total / ($approved_total + $rejected_total)) * 100, 1) : 0;
+            ?>
+
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #6366F1;">
+                    <i class="fas fa-clock" style="color: white; font-size: 24px;"></i>
+                </div>
+                <h3><?php echo $avgHours; ?>h</h3>
+                <p>Avg Processing Time</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #0F8B8D;">
+                    <i class="fas fa-chart-pie" style="color: white; font-size: 24px;"></i>
+                </div>
+                <h3><?php echo $approvalRate; ?>%</h3>
+                <p>Approval Rate</p>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div style="display: grid; grid-template-columns: 3fr 2fr; gap: 24px; margin-bottom: 24px;">
+            <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                <h3>Monthly Application Trend</h3>
+                <canvas id="monthlyTrendChart" height="200"></canvas>
+            </div>
+            <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                <h3>Status Distribution</h3>
+                <canvas id="statusDistChart" height="200"></canvas>
+            </div>
+        </div>
+        <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 24px;">
+            <h3>Weekly Applications</h3>
+            <canvas id="weeklyBarChart" height="120"></canvas>
         </div>
 
         <!-- Recent Applications -->
@@ -215,6 +263,48 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    <script src="js/charts/Chart.js"></script>
+    <script>
+        fetch('api/dashboard-stats.php')
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                // Monthly trend line chart
+                new Chart(document.getElementById('monthlyTrendChart').getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: data.monthly.labels,
+                        datasets: [
+                            { label: 'Birth Applications', data: data.monthly.birth, borderColor: '#0F8B8D', backgroundColor: 'rgba(15,139,141,0.1)', fill: true },
+                            { label: 'Death Applications', data: data.monthly.death, borderColor: '#0B3D91', backgroundColor: 'rgba(11,61,145,0.1)', fill: true }
+                        ]
+                    },
+                    options: { responsive: true, scales: { yAxes: [{ ticks: { beginAtZero: true } }] } }
+                });
+
+                // Status doughnut chart
+                new Chart(document.getElementById('statusDistChart').getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.status.labels,
+                        datasets: [{ data: data.status.data, backgroundColor: ['#F59E0B', '#0F8B8D', '#10B981', '#EF4444', '#6366F1'] }]
+                    },
+                    options: { responsive: true }
+                });
+
+                // Weekly bar chart
+                new Chart(document.getElementById('weeklyBarChart').getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.weekly.labels,
+                        datasets: [
+                            { label: 'Birth', data: data.weekly.birth, backgroundColor: '#0F8B8D' },
+                            { label: 'Death', data: data.weekly.death, backgroundColor: '#0B3D91' }
+                        ]
+                    },
+                    options: { responsive: true, scales: { yAxes: [{ ticks: { beginAtZero: true } }] } }
+                });
+            });
+    </script>
     <script>
         let currentAppId = '';
         let currentAppType = '';

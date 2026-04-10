@@ -2,6 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
+include('../includes/gov-ui-components.php');
 if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
 } else {
@@ -34,6 +35,8 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     </style>
 </head>
 <body>
+    <?php renderTricolorStripe(); ?>
+    <?php renderAccessibilityToolbar('../js/accessibility.js'); ?>
     <header class="gov-header">
         <div class="container">
             <div class="header-top">
@@ -189,6 +192,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         </div>
         <?php } ?>
     </div>
+    <?php renderGovFooter(); ?>
 </body>
 </html>
 <?php } ?>

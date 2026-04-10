@@ -2,6 +2,9 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
+include('../includes/gov-ui-components.php');
+include('../includes/email-helper.php');
+include('../includes/email-templates.php');
 
 if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     header('location:logout.php');
@@ -101,6 +104,13 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
             // Audit log
             logAuditTrail($dbh, $uid, 'DEATH_APPLICATION_SUBMITTED', 'tbl_death_applications', $appnumber);
 
+            // Send confirmation email to declarant
+            $userEmail = $declarant_email;
+            $userName = $declarant_name;
+            if (!empty($userEmail)) {
+                sendEmail($userEmail, 'Application Submitted - ' . SITE_NAME, getApplicationSubmittedEmail($userName, $appnumber, 'Death'));
+            }
+
             $_SESSION['success_message'] = "Death certificate application submitted successfully. Application ID: " . $appnumber . ". Please note this ID for tracking.";
             header('location:dashboard.php');
             exit;
@@ -129,6 +139,8 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     </style>
 </head>
 <body>
+    <?php renderTricolorStripe(); ?>
+    <?php renderAccessibilityToolbar('../js/accessibility.js'); ?>
     <!-- Header -->
     <header class="gov-header">
         <div class="container">
@@ -388,6 +400,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         </div>
     </div>
 
+    <?php renderGovFooter(); ?>
     <script>
         function toggleHospital(select) {
             const hospitalField = document.getElementById('hospitalField');

@@ -2,6 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
+include('../includes/gov-ui-components.php');
 if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
   header('location:logout.php');
 } else {
@@ -30,6 +31,8 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     </style>
 </head>
 <body>
+    <?php renderTricolorStripe(); ?>
+    <?php renderAccessibilityToolbar('../js/accessibility.js'); ?>
     <!-- Header -->
     <header class="gov-header">
         <div class="container">
@@ -98,7 +101,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 <div style="display: flex; align-items: center; gap: 16px;">
                     <span class="cert-type"><?php echo $cert->Type; ?></span>
                     <div class="qr-code">
-                        <i class="fas fa-qrcode" style="font-size: 24px; color: var(--dark-slate);"></i>
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=<?php echo urlencode('http://' . $_SERVER['HTTP_HOST'] . '/verify-certificate.php?cert=' . urlencode($cert_number)); ?>" alt="QR Code" style="width:80px;height:80px;border-radius:4px;">
                     </div>
                 </div>
             </div>
@@ -123,10 +126,10 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
             </div>
             
             <div class="cert-actions">
-                <a href="download-certificate.php?cert=<?php echo $cert_number; ?>" class="btn btn-primary">
+                <a href="view-certificate.php?appid=<?php echo urlencode($cert->application_id); ?>&type=<?php echo $cert->Type; ?>&autoprint=1" class="btn btn-primary">
                     <i class="fas fa-download"></i> Download PDF
                 </a>
-                <a href="view-certificate.php?cert=<?php echo $cert_number; ?>" class="btn btn-outline">
+                <a href="view-certificate.php?appid=<?php echo urlencode($cert->application_id); ?>&type=<?php echo $cert->Type; ?>" class="btn btn-outline">
                     <i class="fas fa-eye"></i> View Certificate
                 </a>
                 <a href="../verify-certificate.php?cert=<?php echo $cert_number; ?>" class="btn btn-secondary" target="_blank">
@@ -171,6 +174,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         </div>
     </div>
 
+    <?php renderGovFooter(); ?>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
 </body>
 </html>

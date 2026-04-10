@@ -1,3 +1,4 @@
+<?php include('includes/gov-ui-components.php'); ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,6 +10,8 @@
     <link href="gov-styles.css" rel="stylesheet">
 </head>
 <body>
+    <?php renderTricolorStripe(); ?>
+    <?php renderAccessibilityToolbar('js/accessibility.js'); ?>
     <!-- Header -->
     <header class="gov-header">
         <div class="container">
@@ -18,6 +21,7 @@
                     <div class="logo-text">
                         <h1>Government of India</h1>
                         <p>Ministry of Home Affairs</p>
+                        <span style="font-size: 11px; font-style: italic; color: var(--accent-gold);">Satyameva Jayate</span>
                     </div>
                 </div>
                 <div class="header-actions">
@@ -34,7 +38,7 @@
             </div>
             <nav class="main-nav">
                 <ul>
-                    <li><a href="#home" class="active">Home</a></li>
+                    <li><a href="#main-content" class="active">Home</a></li>
                     <li><a href="#services">Services</a></li>
                     <li><a href="#how-to-apply">How to Apply</a></li>
                     <li><a href="#documents">Documents</a></li>
@@ -46,7 +50,7 @@
     </header>
 
     <!-- Hero Section -->
-    <section class="hero-section" id="home">
+    <section class="hero-section" id="main-content">
         <div class="container">
             <div class="hero-content">
                 <h1>Official Birth & Death Certificate Portal</h1>
@@ -76,7 +80,7 @@
     <!-- Services Section -->
     <section class="services-section" id="services">
         <div class="container">
-            <h2>Our Services</h2>
+            <h2 class="bilingual-heading">Our Services <span class="hindi">hamari sevayein</span></h2>
             <div class="services-grid">
                 <div class="service-card">
                     <div class="service-icon">
@@ -109,7 +113,7 @@
     <!-- How to Apply Section -->
     <section class="how-to-apply" id="how-to-apply">
         <div class="container">
-            <h2>How to Apply</h2>
+            <h2 class="bilingual-heading">How to Apply <span class="hindi">aavedan kaise karein</span></h2>
             <div class="steps-container">
                 <div class="step">
                     <div class="step-number">1</div>
@@ -143,7 +147,7 @@
     <!-- Documents Section -->
     <section class="documents-section" id="documents">
         <div class="container">
-            <h2>Required Documents</h2>
+            <h2 class="bilingual-heading">Required Documents <span class="hindi">aavashyak dastaavez</span></h2>
             <div class="documents-grid">
                 <div class="document-category">
                     <h3>Birth Certificate</h3>
@@ -169,40 +173,7 @@
         </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="gov-footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h4>Quick Links</h4>
-                    <ul>
-                        <li><a href="#home">Home</a></li>
-                        <li><a href="#services">Services</a></li>
-                        <li><a href="user/login.php">Citizen Login</a></li>
-                        <li><a href="admin/login.php">Official Login</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Help & Support</h4>
-                    <ul>
-                        <li><a href="#help">FAQ</a></li>
-                        <li><a href="#contact">Contact Us</a></li>
-                        <li><a href="feedback.php">Feedback</a></li>
-                        <li><a href="privacy-policy.php">Privacy Policy</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Contact Information</h4>
-                    <p><i class="fas fa-phone"></i> Helpline: 1800-XXX-XXXX</p>
-                    <p><i class="fas fa-envelope"></i> Email: support@gov.in</p>
-                    <p><i class="fas fa-clock"></i> 24/7 Online Service</p>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; 2026 Government of India. All rights reserved. | Last updated: <span id="lastUpdated"></span></p>
-            </div>
-        </div>
-    </footer>
+    <?php renderGovFooter(); ?>
 
     <script>
         // Set last updated date

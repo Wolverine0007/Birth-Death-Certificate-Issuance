@@ -2,6 +2,9 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
+include('../includes/gov-ui-components.php');
+include('../includes/email-helper.php');
+include('../includes/email-templates.php');
 
 if(isset($_POST['submit'])) {
     $fname = trim($_POST['fname']);
@@ -19,24 +22,23 @@ if(isset($_POST['submit'])) {
     $query->execute();
 
     if($query->rowCount() == 0) {
-        $sql = "INSERT INTO tbl_users_enhanced(first_name, last_name, email, mobile_number, password_hash, address)
-                VALUES(:fname, :lname, :email, :mobno, :password, :address)";
-        $query = $dbh->prepare($sql);
-        $query->bindParam(':fname', $fname, PDO::PARAM_STR);
-        $query->bindParam(':lname', $lname, PDO::PARAM_STR);
-        $query->bindParam(':email', $email, PDO::PARAM_STR);
-        $query->bindParam(':mobno', $mobno, PDO::PARAM_STR);
-        $query->bindParam(':password', $password, PDO::PARAM_STR);
-        $query->bindParam(':address', $address, PDO::PARAM_STR);
-        $query->execute();
+        // Store registration data temporarily in session
+        $_SESSION['reg_temp'] = [
+            'fname' => $fname,
+            'lname' => $lname,
+            'email' => $email,
+            'mobno' => $mobno,
+            'address' => $address,
+            'password_hash' => $password
+        ];
 
-        $LastInsertId = $dbh->lastInsertId();
-        if ($LastInsertId > 0) {
-            logAuditTrail($dbh, $LastInsertId, 'USER_REGISTRATION', 'tbl_users_enhanced', $LastInsertId);
-            echo '<script>alert("Registration successful. Please login with your credentials."); window.location.href="login.php";</script>';
-        } else {
-            echo '<script>alert("Something went wrong. Please try again.");</script>';
-        }
+        // Generate and send OTP
+        $otpCode = generateOTP();
+        storeOTP($dbh, null, $email, $mobno, $otpCode, 'Registration');
+        sendEmail($email, 'Registration OTP - ' . SITE_NAME, getRegistrationOTPEmail($fname, $otpCode));
+
+        header('Location: verify-otp.php');
+        exit;
     } else {
         echo '<script>alert("Mobile number or email already exists. Please try with different credentials.");</script>';
     }
@@ -63,6 +65,8 @@ if(isset($_POST['submit'])) {
     </style>
 </head>
 <body>
+    <?php renderTricolorStripe(); ?>
+    <?php renderAccessibilityToolbar('../js/accessibility.js'); ?>
     <!-- Header -->
     <header class="gov-header">
         <div class="container">
@@ -146,6 +150,7 @@ if(isset($_POST['submit'])) {
         </div>
     </div>
 
+    <?php renderGovFooter(); ?>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
     <script>
         // Password confirmation validation
