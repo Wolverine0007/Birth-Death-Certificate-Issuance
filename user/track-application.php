@@ -164,7 +164,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
 
             <?php if($status == 'Approved') { ?>
             <div style="text-align: center; margin-top: 24px;">
-                <a href="download-certificate.php?appid=<?php echo $result->application_id; ?>&type=<?php echo strtolower($type); ?>" class="btn btn-primary">
+                <a href="download-certificate.php?appid=<?php echo $result->application_id; ?>&type=<?php echo ucfirst(strtolower($type)); ?>" class="btn btn-primary">
                     Download Certificate
                 </a>
             </div>

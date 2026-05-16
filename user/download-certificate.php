@@ -8,7 +8,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
 
 $cert = $_GET['cert'] ?? '';
 $appid = $_GET['appid'] ?? '';
-$type = $_GET['type'] ?? '';
+$type = ucfirst(strtolower($_GET['type'] ?? ''));
 
 if (!empty($cert) && empty($appid)) {
     // Look up application from certificate number
@@ -23,7 +23,7 @@ if (!empty($cert) && empty($appid)) {
 }
 
 if (!empty($appid) && !empty($type)) {
-    header("Location: view-certificate.php?appid=" . urlencode($appid) . "&type=" . urlencode($type) . "&autoprint=1");
+    header("Location: view-certificate.php?appid=" . urlencode($appid) . "&type=" . urlencode($type) . "&download=1");
 } else {
     header("Location: certificates.php");
 }

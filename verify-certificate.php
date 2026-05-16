@@ -36,7 +36,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'verify' && isset($_GET['cert'
 }
 
 // Auto-fill if cert param provided (from QR code)
-$prefillCert = $_GET['cert'] ?? '';
+$prefillCert = isset($_GET['cert']) ? trim($_GET['cert']) : '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -118,7 +118,7 @@ $prefillCert = $_GET['cert'] ?? '';
                     </div>
                 </div>
                 <div class="header-actions">
-                    <a href="gov-index.php" class="btn btn-outline">Back to Home</a>
+                    <a href="user/dashboard.php" class="btn btn-outline">Back to Dashboard</a>
                 </div>
             </div>
         </div>

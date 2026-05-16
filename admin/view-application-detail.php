@@ -576,7 +576,7 @@ if(isset($_POST['submit'])) {
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-3">
-                            <a href="<?php echo htmlentities($doc->file_path); ?>" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <a href="serve-document.php?id=<?php echo $doc->id; ?>" target="_blank" class="btn btn-sm btn-outline-primary">
                                 <i class="fas fa-eye me-1"></i>View
                             </a>
                             <div class="form-check form-switch">

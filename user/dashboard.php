@@ -132,16 +132,17 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         <div style="background: white; padding: 32px; border-radius: 12px; margin-bottom: 32px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
             <h2 style="margin-bottom: 24px;">My Applications Progress</h2>
             <?php
-            $sql_progress = "SELECT application_id as ApplicationID, 'Birth' as Type, status as Status FROM tbl_birth_applications WHERE user_id=:uid
+            $sql_progress = "SELECT application_id as ApplicationID, 'Birth' as Type, status as Status FROM tbl_birth_applications WHERE user_id=:uid1
                     UNION ALL
-                    SELECT application_id as ApplicationID, 'Death' as Type, status as Status FROM tbl_death_applications WHERE user_id=:uid
+                    SELECT application_id as ApplicationID, 'Death' as Type, status as Status FROM tbl_death_applications WHERE user_id=:uid2
                     ORDER BY ApplicationID DESC LIMIT 10";
             $query_progress = $dbh->prepare($sql_progress);
-            $query_progress->bindParam(':uid', $uid, PDO::PARAM_STR);
+            $query_progress->bindParam(':uid1', $uid, PDO::PARAM_STR);
+            $query_progress->bindParam(':uid2', $uid, PDO::PARAM_STR);
             $query_progress->execute();
             $progress_results = $query_progress->fetchAll(PDO::FETCH_OBJ);
 
-            if($query_progress->rowCount() > 0) {
+            if(count($progress_results) > 0) {
                 foreach($progress_results as $app) {
             ?>
             <div style="margin-bottom: 24px; padding: 16px; border: 1px solid var(--light-gray); border-radius: 8px;">
@@ -203,16 +204,17 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                     </thead>
                     <tbody>
                         <?php
-                        $sql = "SELECT application_id as ApplicationID, 'Birth' as Type, created_at as Dateofapply, status as Status FROM tbl_birth_applications WHERE user_id=:uid
+                        $sql = "SELECT application_id as ApplicationID, 'Birth' as Type, created_at as Dateofapply, status as Status FROM tbl_birth_applications WHERE user_id=:uid1
                                 UNION ALL
-                                SELECT application_id as ApplicationID, 'Death' as Type, created_at as Dateofapply, status as Status FROM tbl_death_applications WHERE user_id=:uid
+                                SELECT application_id as ApplicationID, 'Death' as Type, created_at as Dateofapply, status as Status FROM tbl_death_applications WHERE user_id=:uid2
                                 ORDER BY Dateofapply DESC LIMIT 5";
                         $query = $dbh->prepare($sql);
-                        $query->bindParam(':uid', $uid, PDO::PARAM_STR);
+                        $query->bindParam(':uid1', $uid, PDO::PARAM_STR);
+                        $query->bindParam(':uid2', $uid, PDO::PARAM_STR);
                         $query->execute();
                         $results = $query->fetchAll(PDO::FETCH_OBJ);
                         
-                        if($query->rowCount() > 0) {
+                        if(count($results) > 0) {
                             foreach($results as $row) {
                                 $status_color = $row->Status == 'Approved' ? 'var(--success-green)' :
                                               ($row->Status == 'Rejected' ? 'var(--error-red)' : 'var(--warning-yellow)');

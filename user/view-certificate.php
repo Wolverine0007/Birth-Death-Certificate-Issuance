@@ -1,6 +1,7 @@
 <?php
 session_start();
-error_reporting(0);
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 include('includes/dbconnection.php');
 if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     header('location:logout.php');
@@ -17,12 +18,12 @@ if (empty($appid) || empty($type)) {
 
 // Fetch application data
 if ($type == 'Birth') {
-    $sql = "SELECT b.*, u.full_name as applicant_name, u.email as applicant_email
+    $sql = "SELECT b.*, CONCAT(u.first_name, ' ', u.last_name) as applicant_name, u.email as applicant_email
             FROM tbl_birth_applications b
             LEFT JOIN tbl_users_enhanced u ON b.user_id = u.id
             WHERE b.application_id = :appid";
 } else {
-    $sql = "SELECT d.*, u.full_name as applicant_name, u.email as applicant_email
+    $sql = "SELECT d.*, CONCAT(u.first_name, ' ', u.last_name) as applicant_name, u.email as applicant_email
             FROM tbl_death_applications d
             LEFT JOIN tbl_users_enhanced u ON d.user_id = u.id
             WHERE d.application_id = :appid";
@@ -276,10 +277,22 @@ $person_name = ($type == 'Birth') ? ($app->child_name ?? '') : ($app->deceased_n
 <body>
 
 <!-- Actions Bar (hidden when printing) -->
-<div class="actions-bar no-print">
-    <button class="btn-print" onclick="window.print();">Print / Save as PDF</button>
-    <a href="certificates.php" class="btn-back">Back to Certificates</a>
+<div class="actions-bar no-print" id="actionsBar">
+    <?php if (isset($_GET['download'])): ?>
+    <button class="btn-print" onclick="triggerDownload()">⬇ Save as PDF</button>
+    <?php else: ?>
+    <button class="btn-print" onclick="window.print()">🖨 Print Certificate</button>
+    <?php endif; ?>
+    <a href="certificates.php" class="btn-back">← Back to Certificates</a>
 </div>
+
+<?php if (isset($_GET['download'])): ?>
+<!-- Download overlay -->
+<div id="downloadOverlay" style="position:fixed;top:0;left:0;width:100%;background:#1a3a5c;color:white;z-index:9999;padding:14px;text-align:center;font-family:'Inter',sans-serif;font-size:14px;">
+    <strong>📥 To download as PDF:</strong> In the print dialog that opens, set <strong>Destination → Save as PDF</strong>, then click <strong>Save</strong>.
+    <button onclick="document.getElementById('downloadOverlay').style.display='none'" style="margin-left:16px;background:rgba(255,255,255,0.2);border:none;color:white;padding:4px 12px;border-radius:4px;cursor:pointer;">✕ Dismiss</button>
+</div>
+<?php endif; ?>
 
 <div class="certificate-page">
     <div class="cert-border">
@@ -436,9 +449,22 @@ $person_name = ($type == 'Birth') ? ($app->child_name ?? '') : ($app->deceased_n
     </div>
 </div>
 
-<?php if (isset($_GET['autoprint'])) { ?>
-<script>window.onload = function() { window.print(); }</script>
-<?php } ?>
+<?php if (isset($_GET['autoprint']) || isset($_GET['download'])): ?>
+<script>
+function triggerDownload() {
+    document.getElementById('downloadOverlay') && (document.getElementById('downloadOverlay').style.display = 'none');
+    window.print();
+}
+window.onload = function() {
+    <?php if (isset($_GET['download'])): ?>
+    // Small delay so overlay is visible before print dialog
+    setTimeout(function() { window.print(); }, 800);
+    <?php else: ?>
+    window.print();
+    <?php endif; ?>
+};
+</script>
+<?php endif; ?>
 
 </body>
 </html>

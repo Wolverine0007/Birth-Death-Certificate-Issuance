@@ -69,17 +69,23 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         <?php
         $uid = $_SESSION['OBCMSuid'];
         
-        // Get approved birth certificates
-        $sql1 = "SELECT application_id, child_name as Name, date_of_birth as Date, created_at as Dateofapply, 'Birth' as Type
-                FROM tbl_birth_applications WHERE user_id=:uid AND status='Approved' ORDER BY created_at DESC";
+        // Get approved birth certificates with actual certificate number from DB
+        $sql1 = "SELECT b.application_id, b.child_name as Name, b.date_of_birth as Date, b.created_at as Dateofapply, 'Birth' as Type,
+                        COALESCE(c.certificate_number, CONCAT('CERT/BR/', YEAR(NOW()), '/', RIGHT(b.application_id,6))) as cert_number
+                FROM tbl_birth_applications b
+                LEFT JOIN tbl_certificates c ON b.application_id = c.application_id
+                WHERE b.user_id=:uid AND b.status='Approved' ORDER BY b.created_at DESC";
         $query1 = $dbh->prepare($sql1);
         $query1->bindParam(':uid', $uid, PDO::PARAM_STR);
         $query1->execute();
         $birth_certs = $query1->fetchAll(PDO::FETCH_OBJ);
 
-        // Get approved death certificates
-        $sql2 = "SELECT application_id, deceased_name as Name, date_of_death as Date, created_at as Dateofapply, 'Death' as Type
-                FROM tbl_death_applications WHERE user_id=:uid AND status='Approved' ORDER BY created_at DESC";
+        // Get approved death certificates with actual certificate number from DB
+        $sql2 = "SELECT b.application_id, b.deceased_name as Name, b.date_of_death as Date, b.created_at as Dateofapply, 'Death' as Type,
+                        COALESCE(c.certificate_number, CONCAT('CERT/DR/', YEAR(NOW()), '/', RIGHT(b.application_id,6))) as cert_number
+                FROM tbl_death_applications b
+                LEFT JOIN tbl_certificates c ON b.application_id = c.application_id
+                WHERE b.user_id=:uid AND b.status='Approved' ORDER BY b.created_at DESC";
         $query2 = $dbh->prepare($sql2);
         $query2->bindParam(':uid', $uid, PDO::PARAM_STR);
         $query2->execute();
@@ -89,7 +95,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         
         if(count($all_certificates) > 0) {
             foreach($all_certificates as $cert) {
-                $cert_number = 'CERT/' . $cert->Type . '/' . date('Y') . '/' . substr($cert->application_id, -6);
+                $cert_number = $cert->cert_number;
         ?>
         
         <div class="certificate-card">
@@ -126,10 +132,10 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
             </div>
             
             <div class="cert-actions">
-                <a href="view-certificate.php?appid=<?php echo urlencode($cert->application_id); ?>&type=<?php echo $cert->Type; ?>&autoprint=1" class="btn btn-primary">
+                <a href="view-certificate.php?appid=<?php echo urlencode($cert->application_id); ?>&type=<?php echo $cert->Type; ?>&download=1" class="btn btn-primary" target="_blank">
                     <i class="fas fa-download"></i> Download PDF
                 </a>
-                <a href="view-certificate.php?appid=<?php echo urlencode($cert->application_id); ?>&type=<?php echo $cert->Type; ?>" class="btn btn-outline">
+                <a href="view-certificate.php?appid=<?php echo urlencode($cert->application_id); ?>&type=<?php echo $cert->Type; ?>" class="btn btn-outline" target="_blank">
                     <i class="fas fa-eye"></i> View Certificate
                 </a>
                 <a href="../verify-certificate.php?cert=<?php echo $cert_number; ?>" class="btn btn-secondary" target="_blank">
