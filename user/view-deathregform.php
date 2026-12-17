@@ -131,7 +131,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                                              
                                               <?php
                                             $uid= $_SESSION['OBCMSuid'];
-$sql="SELECT application_id as ApplicationID, deceased_name as FullName, date_of_death as DateofBirth, sex as Gender, place_of_death as PlaceofBirth, declarant_name as NameofFather, declarant_address as PermanentAdd, declarant_mobile as MobileNumber, status as Status, verifier_remarks as Remark, created_at as Dateofapply FROM tbl_death_applications WHERE user_id=:uid";
+$sql="SELECT id as ID, application_id as ApplicationID, deceased_name as FullName, date_of_death as DateofBirth, sex as Gender, place_of_death as PlaceofBirth, declarant_name as NameofFather, declarant_address as PermanentAdd, declarant_mobile as MobileNumber, status as Status, verifier_remarks as Remark, created_at as Dateofapply FROM tbl_death_applications WHERE user_id=:uid";
 
 $query = $dbh -> prepare($sql);
 $query-> bindParam(':uid', $uid, PDO::PARAM_STR);
@@ -156,7 +156,11 @@ foreach($results as $row)
 <?php } else { ?>                  <td><?php  echo htmlentities($row->Status);?>
                   </td>
                   <?php } ?>
-                                                    <td class="datatable-ct"><a href="views-application-detail.php?viewid=<?php echo htmlentities ($row->ID);?>"><i class="fa fa-eye" aria-hidden="true"></i></a>
+                                                    <td class="datatable-ct">
+                                                        <a href="views-application-detail.php?viewid=<?php echo htmlentities($row->ApplicationID); ?>"><i class="fa fa-eye" aria-hidden="true"></i></a>
+                                                        <?php if ($row->Status == 'Rejected') { ?>
+                                                        <a href="death-application.php?reapply=<?php echo urlencode($row->ApplicationID); ?>" style="margin-left:10px;">Reapply</a>
+                                                        <?php } ?>
                                                     </td>
                                                 </tr>
                                              <?php $cnt=$cnt+1;}} ?>  

@@ -5,6 +5,8 @@ include('includes/dbconnection.php');
 if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
+  header('Location: all-birth-application.php?status=Approved');
+  exit;
 ?>
 
 <!DOCTYPE html>
@@ -51,8 +53,6 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                     <li><a href="dashboard.php">Dashboard</a></li>
                     <li><a href="all-birth-application.php">Birth Applications</a></li>
                     <li><a href="all-death-application.php">Death Applications</a></li>
-                    <li><a href="verified-birth-application.php" class="active">Approved Birth</a></li>
-                    <li><a href="rejected-birth-application.php">Rejected Birth</a></li>
                     <li><a href="between-dates-report.php">Reports</a></li>
                 </ul>
             </nav>

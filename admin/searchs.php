@@ -55,8 +55,6 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                     <li><a href="dashboard.php">Dashboard</a></li>
                     <li><a href="all-birth-application.php">Birth Applications</a></li>
                     <li><a href="all-death-application.php">Death Applications</a></li>
-                    <li><a href="verified-birth-application.php">Approved Birth</a></li>
-                    <li><a href="rejected-birth-application.php">Rejected Birth</a></li>
                     <li><a href="searchs.php" class="active">Search</a></li>
                 </ul>
             </nav>

@@ -1,48 +1,24 @@
 <?php
-// DB credentials.
-define('DB_HOST','localhost');
-define('DB_USER','root');
-define('DB_PASS','library123');
-define('DB_NAME','obcms_db');
-define('DB_PORT','3307');
+// AWS / Production Ready Database Configuration
 
-// Establish database connection.
+define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') ?: '');
+define('DB_NAME', getenv('DB_NAME') ?: 'obcms_db');
+define('DB_PORT', getenv('DB_PORT') ?: '3306');
+
 try {
     $dbh = new PDO(
         "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME,
-        DB_USER, DB_PASS,
+        DB_USER,
+        DB_PASS,
         [
-            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES 'utf8mb4'",
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4",
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ,
-            PDO::ATTR_EMULATE_PREPARES => false
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
         ]
     );
 } catch (PDOException $e) {
-    exit("Error: " . $e->getMessage());
-}
-
-/**
- * Log an action to the audit trail
- */
-function logAuditTrail($dbh, $userId, $action, $tableName = null, $recordId = null, $oldValues = null, $newValues = null) {
-    try {
-        $sql = "INSERT INTO tbl_audit_log (user_id, action, table_name, record_id, old_values, new_values, ip_address, user_agent, session_id)
-                VALUES (:uid, :action, :tbl, :rid, :old, :new, :ip, :ua, :sid)";
-        $stmt = $dbh->prepare($sql);
-        $stmt->execute([
-            ':uid' => $userId,
-            ':action' => $action,
-            ':tbl' => $tableName,
-            ':rid' => $recordId,
-            ':old' => $oldValues ? json_encode($oldValues) : null,
-            ':new' => $newValues ? json_encode($newValues) : null,
-            ':ip' => $_SERVER['REMOTE_ADDR'] ?? null,
-            ':ua' => $_SERVER['HTTP_USER_AGENT'] ?? null,
-            ':sid' => session_id()
-        ]);
-    } catch (PDOException $e) {
-        error_log("Audit log error: " . $e->getMessage());
-    }
+    exit("Database connection failed.");
 }
 ?>

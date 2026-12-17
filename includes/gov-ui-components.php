@@ -112,7 +112,7 @@ function renderProgressStepper($status) {
         if ($isRejected && $i === 2) {
             $class .= ' rejected';
             $icon = '&#10005;';
-        } elseif ($i < $currentStep) {
+        } elseif ($i < $currentStep || ($i === $currentStep && $i === count($steps) - 1 && !$isRejected)) {
             $class .= ' completed';
             $icon = '&#10003;';
         } elseif ($i === $currentStep && !$isRejected) {

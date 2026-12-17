@@ -9,11 +9,38 @@ include('../includes/email-templates.php');
 if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     header('location:logout.php');
 } else {
-    if(isset($_POST['submit'])) {
-        $uid = $_SESSION['OBCMSuid'];
+    $uid = $_SESSION['OBCMSuid'];
+    $reapplyData = null;
+    $reapplyId = $_GET['reapply'] ?? '';
 
-        // Generate unique application number
-        $appnumber = 'DR' . date('Ymd') . sprintf('%06d', mt_rand(1, 999999));
+    if ($reapplyId !== '') {
+        $reapplyQuery = $dbh->prepare("SELECT * FROM tbl_death_applications WHERE application_id = :appid AND user_id = :uid AND status = 'Rejected'");
+        $reapplyQuery->execute([':appid' => $reapplyId, ':uid' => $uid]);
+        $reapplyData = $reapplyQuery->fetch(PDO::FETCH_ASSOC);
+        if (!$reapplyData) {
+            $_SESSION['error_message'] = 'Only rejected applications can be revised and resubmitted.';
+            header('location:dashboard.php');
+            exit;
+        }
+    }
+
+    if(isset($_POST['submit'])) {
+        $reapplySubmitId = $_POST['reapply_id'] ?? '';
+        $isReapply = $reapplySubmitId !== '';
+
+        if ($isReapply) {
+            $checkReapply = $dbh->prepare("SELECT application_id FROM tbl_death_applications WHERE application_id = :appid AND user_id = :uid AND status = 'Rejected'");
+            $checkReapply->execute([':appid' => $reapplySubmitId, ':uid' => $uid]);
+            if ($checkReapply->rowCount() === 0) {
+                $_SESSION['error_message'] = 'This application is not available for reapply.';
+                header('location:dashboard.php');
+                exit;
+            }
+            $appnumber = $reapplySubmitId;
+        } else {
+            // Generate unique application number
+            $appnumber = 'DR' . date('Ymd') . sprintf('%06d', mt_rand(1, 999999));
+        }
 
         // Declarant Details
         $declarant_name = trim($_POST['declarant_name']);
@@ -41,8 +68,35 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         $is_medico_legal = isset($_POST['is_medico_legal']) ? 1 : 0;
         $fir_number = trim($_POST['fir_number'] ?? '');
 
-        // Insert into enhanced death application table
-        $sql = "INSERT INTO tbl_death_applications (
+        if ($isReapply) {
+            $sql = "UPDATE tbl_death_applications SET
+                declarant_name = :declarant_name,
+                relationship_to_deceased = :relationship,
+                declarant_email = :declarant_email,
+                declarant_mobile = :declarant_mobile,
+                declarant_address = :declarant_address,
+                declarant_id_number = :declarant_id,
+                deceased_name = :deceased_name,
+                date_of_death = :date_of_death,
+                time_of_death = :time_of_death,
+                place_of_death = :place_of_death,
+                hospital_name = :hospital_name,
+                age_at_death = :age_at_death,
+                sex = :sex,
+                occupation = :occupation,
+                marital_status = :marital_status,
+                cause_of_death = :cause_of_death,
+                manner_of_death = :manner_of_death,
+                attending_physician = :attending_physician,
+                is_medico_legal = :is_medico_legal,
+                fir_number = :fir_number,
+                status = 'Pending',
+                verifier_remarks = NULL,
+                submitted_at = NOW()
+                WHERE application_id = :appnumber AND user_id = :uid";
+        } else {
+            // Insert into enhanced death application table
+            $sql = "INSERT INTO tbl_death_applications (
             user_id, application_id,
             declarant_name, relationship_to_deceased, declarant_email,
             declarant_mobile, declarant_address, declarant_id_number,
@@ -61,6 +115,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
             :is_medico_legal, :fir_number,
             'Pending', NOW()
         )";
+        }
 
         $query = $dbh->prepare($sql);
         $query->bindParam(':uid', $uid, PDO::PARAM_INT);
@@ -111,7 +166,9 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 sendEmail($userEmail, 'Application Submitted - ' . SITE_NAME, getApplicationSubmittedEmail($userName, $appnumber, 'Death'));
             }
 
-            $_SESSION['success_message'] = "Death certificate application submitted successfully. Application ID: " . $appnumber . ". Please note this ID for tracking.";
+            $_SESSION['success_message'] = $isReapply
+                ? "Death certificate application resubmitted successfully. Application ID: " . $appnumber . "."
+                : "Death certificate application submitted successfully. Application ID: " . $appnumber . ". Please note this ID for tracking.";
             header('location:dashboard.php');
             exit;
         } else {
@@ -129,7 +186,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link href="../gov-styles.css" rel="stylesheet">
     <style>
-        .application-container { max-width: 800px; margin: 0 auto; padding: 24px; }
+        .application-container { max-width: 1200px; margin: 0 auto; padding: 24px; }
         .section-header { background: var(--primary-navy); color: white; padding: 16px; margin: 24px 0 0; border-radius: 8px 8px 0 0; }
         .section-content { background: white; padding: 24px; border: 1px solid var(--light-gray); border-radius: 0 0 8px 8px; }
         .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
@@ -161,10 +218,19 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
 
     <div class="application-container">
         <div class="form-container">
-            <h1>Death Certificate Application</h1>
+            <h1><?php echo $reapplyData ? 'Revise Death Certificate Application' : 'Death Certificate Application'; ?></h1>
             <p>Fields marked with <span style="color: var(--error-red);">*</span> are mandatory.</p>
+            <?php if ($reapplyData) { ?>
+            <div style="background: #fff4f4; border-left: 4px solid var(--error-red); padding: 16px; border-radius: 8px; margin: 20px 0;">
+                <strong>Admin remark:</strong>
+                <p style="margin: 8px 0 0;"><?php echo htmlentities($reapplyData['verifier_remarks'] ?: 'No remark provided.'); ?></p>
+            </div>
+            <?php } ?>
 
             <form method="POST" id="deathForm" enctype="multipart/form-data">
+                <?php if ($reapplyData) { ?>
+                <input type="hidden" name="reapply_id" value="<?php echo htmlentities($reapplyData['application_id']); ?>">
+                <?php } ?>
                 <!-- Section A: Declarant Details -->
                 <div class="section-header">
                     <h3>Section A - Declarant Details</h3>
@@ -208,11 +274,31 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
 
                     <div class="form-row single">
                         <div class="form-group">
-                            <label class="form-label required">Address</label>
-                            <textarea name="declarant_address" class="form-input" rows="3" required></textarea>
+                            <label class="form-label required">Current Address (House No., Street)</label>
+                            <textarea name="declarant_address" class="form-input" rows="2" required placeholder="House No., Street / Colony Name"></textarea>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">District</label>
+                            <input type="text" name="declarant_district" class="form-input" required placeholder="e.g. Pune">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">State</label>
+                            <select name="declarant_state" class="form-input" required>
+                                <option value="">Select State</option>
+                                <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Puducherry</option><option>Chandigarh</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">PIN Code</label>
+                            <input type="text" name="declarant_pin" class="form-input" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit PIN">
                         </div>
                     </div>
                 </div>
+
 
                 <!-- Section B: Deceased Details -->
                 <div class="section-header">
@@ -273,11 +359,31 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Age at Death</label>
-                            <input type="number" name="age_at_death" class="form-input" min="0" max="150">
+                            <input type="number" name="age_at_death" class="form-input" min="0" max="150" placeholder="In completed years">
                         </div>
                         <div class="form-group">
+                            <label class="form-label">Date of Birth of Deceased</label>
+                            <input type="date" name="deceased_dob" class="form-input" max="<?php echo date('Y-m-d'); ?>">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
                             <label class="form-label">Occupation</label>
-                            <input type="text" name="occupation" class="form-input">
+                            <input type="text" name="occupation" class="form-input" placeholder="e.g. Farmer, Teacher, Business">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Religion</label>
+                            <select name="religion" class="form-input">
+                                <option value="">Select Religion</option>
+                                <option value="Hindu">Hindu</option>
+                                <option value="Muslim">Muslim</option>
+                                <option value="Christian">Christian</option>
+                                <option value="Sikh">Sikh</option>
+                                <option value="Buddhist">Buddhist</option>
+                                <option value="Jain">Jain</option>
+                                <option value="Other">Other</option>
+                            </select>
                         </div>
                     </div>
 
@@ -286,14 +392,41 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                             <label class="form-label">Marital Status</label>
                             <select name="marital_status" class="form-input">
                                 <option value="">Select Status</option>
-                                <option value="Single">Single</option>
+                                <option value="Single">Single / Never Married</option>
                                 <option value="Married">Married</option>
                                 <option value="Divorced">Divorced</option>
                                 <option value="Widowed">Widowed</option>
                             </select>
                         </div>
                     </div>
+
+                    <!-- Permanent Address of Deceased -->
+                    <div style="margin-top:8px;margin-bottom:4px;"><strong style="font-size:14px;">Permanent Address of Deceased</strong></div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Village / Town / City</label>
+                            <input type="text" name="deceased_village" class="form-input" placeholder="Village or Town">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Taluk / Tehsil</label>
+                            <input type="text" name="deceased_taluk" class="form-input" placeholder="Taluk or Tehsil">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">District</label>
+                            <input type="text" name="deceased_district" class="form-input" placeholder="District">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">State</label>
+                            <select name="deceased_state" class="form-input">
+                                <option value="">Select State</option>
+                                <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Puducherry</option><option>Chandigarh</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
+
 
                 <!-- Section C: Medical Details -->
                 <div class="section-header">
@@ -302,12 +435,16 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 <div class="section-content">
                     <div class="form-row single">
                         <div class="form-group">
-                            <label class="form-label required">Cause of Death</label>
-                            <textarea name="cause_of_death" class="form-input" rows="3" required placeholder="Describe the immediate cause of death"></textarea>
+                            <label class="form-label required">Cause of Death <small style="font-weight:normal;color:#666;">(Immediate cause — e.g. Cardiac Arrest, Pneumonia)</small></label>
+                            <textarea name="cause_of_death" class="form-input" rows="3" required placeholder="Immediate cause of death. For underlying disease mention separately."></textarea>
                         </div>
                     </div>
 
                     <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">ICD-10 Code <small style="font-weight:normal;color:#666;">(if known)</small></label>
+                            <input type="text" name="icd_code" class="form-input" placeholder="e.g. I21 (Acute MI), J18 (Pneumonia)" maxlength="10">
+                        </div>
                         <div class="form-group">
                             <label class="form-label required">Manner of Death</label>
                             <select name="manner_of_death" class="form-input" required>
@@ -319,9 +456,16 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                                 <option value="Pending Investigation">Pending Investigation</option>
                             </select>
                         </div>
+                    </div>
+
+                    <div class="form-row">
                         <div class="form-group">
-                            <label class="form-label">Attending Physician</label>
-                            <input type="text" name="attending_physician" class="form-input" placeholder="Doctor's name and registration number">
+                            <label class="form-label">Attending Physician / Doctor</label>
+                            <input type="text" name="attending_physician" class="form-input" placeholder="Full name of doctor">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Physician Registration No. (MCI/State)</label>
+                            <input type="text" name="physician_registration" class="form-input" placeholder="e.g. MH-12345">
                         </div>
                     </div>
 
@@ -329,7 +473,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                         <div class="form-group">
                             <label class="radio-item">
                                 <input type="checkbox" name="is_medico_legal" onchange="toggleFIR(this)">
-                                This is a medico-legal case
+                                &nbsp;This is a medico-legal case (unnatural / suspicious death)
                             </label>
                         </div>
                         <div class="form-group" id="firField" style="display:none;">
@@ -339,12 +483,15 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                     </div>
                 </div>
 
+
                 <!-- Section D: Document Upload -->
                 <div class="section-header">
                     <h3>Section D - Document Upload</h3>
                 </div>
                 <div class="section-content">
-                    <p style="margin-bottom: 24px; color: var(--dark-slate);">Please upload the required documents. Accepted formats: PDF, JPG, PNG (Max 5MB each)</p>
+                    <p style="margin-bottom: 24px; color: var(--dark-slate);">
+                        <?php echo $reapplyData ? 'Upload only documents that need correction or replacement. Existing uploaded documents remain attached.' : 'Please upload the required documents. Accepted formats: PDF, JPG, PNG (Max 5MB each)'; ?>
+                    </p>
 
                     <div class="form-row">
                         <div class="form-group">
@@ -393,7 +540,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 </div>
 
                 <div style="text-align: center; margin-top: 32px;">
-                    <button type="submit" name="submit" class="btn btn-primary btn-large">Submit Application</button>
+                    <button type="submit" name="submit" class="btn btn-primary btn-large"><?php echo $reapplyData ? 'Resubmit Application' : 'Submit Application'; ?></button>
                     <button type="button" class="btn btn-outline btn-large" onclick="saveDraft()">Save as Draft</button>
                 </div>
             </form>
@@ -436,6 +583,55 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 }
             });
         });
+
+        const reapplyData = <?php echo json_encode($reapplyData ?: null); ?>;
+        if (reapplyData) {
+            const fieldMap = {
+                declarant_name: 'declarant_name',
+                relationship_to_deceased: 'relationship',
+                declarant_email: 'declarant_email',
+                declarant_mobile: 'declarant_mobile',
+                declarant_id_number: 'declarant_id',
+                declarant_address: 'declarant_address',
+                deceased_name: 'deceased_name',
+                date_of_death: 'date_of_death',
+                time_of_death: 'time_of_death',
+                place_of_death: 'place_of_death',
+                hospital_name: 'hospital_name',
+                age_at_death: 'age_at_death',
+                sex: 'sex',
+                occupation: 'occupation',
+                marital_status: 'marital_status',
+                cause_of_death: 'cause_of_death',
+                manner_of_death: 'manner_of_death',
+                attending_physician: 'attending_physician',
+                fir_number: 'fir_number'
+            };
+
+            Object.keys(fieldMap).forEach((dbKey) => {
+                const value = reapplyData[dbKey] || '';
+                const fieldName = fieldMap[dbKey];
+                const fields = document.querySelectorAll(`[name="${fieldName}"]`);
+                fields.forEach((field) => {
+                    if (field.type === 'radio') {
+                        field.checked = field.value === value;
+                    } else {
+                        field.value = value;
+                        field.dispatchEvent(new Event('change'));
+                    }
+                });
+            });
+
+            const medicoLegal = document.querySelector('[name="is_medico_legal"]');
+            if (medicoLegal) {
+                medicoLegal.checked = reapplyData.is_medico_legal == 1;
+                medicoLegal.dispatchEvent(new Event('change'));
+            }
+
+            document.querySelectorAll('input[type="file"]').forEach((field) => {
+                field.required = false;
+            });
+        }
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
 </body>

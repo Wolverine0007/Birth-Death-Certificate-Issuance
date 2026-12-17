@@ -1,13 +1,13 @@
 <?php 
 // Enhanced DB credentials for Government System
-define('DB_HOST','localhost');
-define('DB_USER','root');
-define('DB_PASS','library123');
-define('DB_NAME','obcms_enhanced');
-define('DB_PORT','3307');
+define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') ?: '');
+define('DB_NAME', getenv('DB_NAME') ?: 'obcms_db');
+define('DB_PORT', getenv('DB_PORT') ?: '3307');
 
 // Security settings
-define('ENCRYPTION_KEY', 'gov_cert_system_2024_secure_key');
+define('ENCRYPTION_KEY', getenv('ENCRYPTION_KEY') ?: '');
 define('SESSION_TIMEOUT', 3600); // 1 hour
 define('MAX_LOGIN_ATTEMPTS', 5);
 define('LOCKOUT_DURATION', 1800); // 30 minutes

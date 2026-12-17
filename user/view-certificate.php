@@ -61,9 +61,9 @@ if (!$certRecord) {
         ':url' => $verificationUrl
     ]);
 
-    // Update application table with certificate number
+    // Update application table with certificate number and mark as Certificate Issued
     $updateTable = ($type == 'Birth') ? 'tbl_birth_applications' : 'tbl_death_applications';
-    $dbh->prepare("UPDATE $updateTable SET certificate_number = :cert WHERE application_id = :id")
+    $dbh->prepare("UPDATE $updateTable SET certificate_number = :cert, certificate_issued_date = NOW(), status = 'Certificate Issued' WHERE application_id = :id")
         ->execute([':cert' => $certNumber, ':id' => $appid]);
 
     // Re-fetch certificate record
@@ -87,7 +87,8 @@ $person_name = ($type == 'Birth') ? ($app->child_name ?? '') : ($app->deceased_n
     <title>Certificate - <?php echo htmlspecialchars($cert_number); ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
-        @page { size: A4 portrait; margin: 0; }
+        @page { size: A4 portrait; margin: 10mm; }
+        * { box-sizing: border-box; }
         body { margin: 0; font-family: 'Inter', sans-serif; background: #f0f0f0; }
         .actions-bar {
             padding: 16px;
@@ -123,23 +124,23 @@ $person_name = ($type == 'Birth') ? ($app->child_name ?? '') : ($app->deceased_n
         }
         .certificate-page {
             width: 210mm;
-            min-height: 297mm;
+            min-height: 277mm;
             margin: 20px auto;
             background: white;
-            padding: 20mm;
+            padding: 8mm;
             position: relative;
             box-shadow: 0 4px 20px rgba(0,0,0,0.15);
         }
         .cert-border {
             border: 3px double #0B3D91;
-            padding: 15mm;
-            min-height: calc(297mm - 40mm);
+            padding: 6mm;
+            min-height: 260mm;
             position: relative;
         }
         .cert-inner-border {
             border: 1px solid #D4AF37;
-            padding: 10mm;
-            min-height: calc(297mm - 70mm);
+            padding: 6mm;
+            min-height: 246mm;
         }
         .cert-watermark {
             position: absolute;
@@ -157,74 +158,77 @@ $person_name = ($type == 'Birth') ? ($app->child_name ?? '') : ($app->deceased_n
         }
         .cert-header {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 12px;
             position: relative;
             z-index: 1;
         }
         .cert-emblem {
-            width: 70px;
-            height: 70px;
+            width: 60px;
+            height: 60px;
         }
         .cert-govt-name {
             font-family: 'Merriweather', serif;
-            font-size: 20px;
+            font-size: 18px;
             color: #0B3D91;
             font-weight: 700;
-            margin: 8px 0 2px;
+            margin: 6px 0 2px;
         }
         .cert-ministry {
-            font-size: 14px;
+            font-size: 13px;
             color: #213445;
         }
         .cert-satyameva {
             font-size: 11px;
             font-style: italic;
             color: #D4AF37;
-            margin: 4px 0 12px;
+            margin: 3px 0 10px;
         }
         .cert-title {
             font-family: 'Merriweather', serif;
-            font-size: 24px;
+            font-size: 20px;
             color: #0B3D91;
             border-bottom: 2px solid #D4AF37;
             border-top: 2px solid #D4AF37;
-            padding: 8px 0;
+            padding: 6px 0;
             display: inline-block;
             letter-spacing: 2px;
         }
         .cert-number {
-            font-size: 13px;
+            font-size: 12px;
             color: #666;
-            margin-top: 8px;
+            margin-top: 6px;
         }
         .cert-body {
-            margin-top: 24px;
+            margin-top: 12px;
             position: relative;
             z-index: 1;
         }
         .cert-details-table {
             width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
         }
         .cert-details-table th {
             text-align: left;
-            padding: 8px 12px;
+            padding: 5px 8px;
             color: #0B3D91;
             font-weight: 600;
-            width: 35%;
-            font-size: 13px;
+            width: 38%;
+            font-size: 12px;
             border-bottom: 1px solid #E5E7EB;
+            word-wrap: break-word;
         }
         .cert-details-table td {
-            padding: 8px 12px;
-            font-size: 14px;
+            padding: 5px 8px;
+            font-size: 12px;
             border-bottom: 1px solid #E5E7EB;
+            word-wrap: break-word;
         }
         .cert-footer {
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            margin-top: 40px;
+            margin-top: 20px;
             position: relative;
             z-index: 1;
         }
@@ -232,20 +236,20 @@ $person_name = ($type == 'Birth') ? ($app->child_name ?? '') : ($app->deceased_n
             text-align: center;
         }
         .cert-sig-line {
-            width: 200px;
+            width: 120px;
             border-top: 1px solid #000;
             margin-bottom: 4px;
         }
         .cert-sig-label {
-            font-size: 12px;
+            font-size: 11px;
             color: #666;
         }
         .cert-qr {
             text-align: center;
         }
         .cert-qr img {
-            width: 100px;
-            height: 100px;
+            width: 80px;
+            height: 80px;
         }
         .cert-qr-label {
             font-size: 10px;
@@ -254,23 +258,37 @@ $person_name = ($type == 'Birth') ? ($app->child_name ?? '') : ($app->deceased_n
         }
         .cert-notice {
             text-align: center;
-            font-size: 11px;
+            font-size: 10px;
             color: #999;
-            margin-top: 20px;
+            margin-top: 12px;
             font-style: italic;
             position: relative;
             z-index: 1;
         }
         .cert-issue-date {
             text-align: center;
-            font-size: 12px;
+            font-size: 11px;
             color: #666;
-            margin-top: 12px;
+            margin-top: 8px;
         }
         @media print {
             body { background: white; }
             .actions-bar, .no-print { display: none !important; }
-            .certificate-page { margin: 0; box-shadow: none; width: 100%; }
+            .certificate-page {
+                width: 100%;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+            .cert-border {
+                min-height: auto;
+                padding: 5mm;
+            }
+            .cert-inner-border {
+                min-height: auto;
+                padding: 5mm;
+            }
         }
     </style>
 </head>

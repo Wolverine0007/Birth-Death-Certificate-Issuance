@@ -1,0 +1,31 @@
+# AWS Deployment Guide
+
+Architecture:
+- EC2 Ubuntu Server
+- RDS MySQL
+- S3 for uploads (optional)
+
+Steps:
+1. Launch EC2 Ubuntu instance
+2. Install Apache + PHP + MySQL extensions
+3. Upload project files
+4. Create RDS MySQL database
+5. Set environment variables
+6. Import SQL file from /database
+7. Configure Apache document root
+
+Install commands:
+
+sudo apt update
+sudo apt install apache2 php php-mysql unzip -y
+
+Enable Apache:
+sudo systemctl enable apache2
+sudo systemctl start apache2
+
+Project location:
+/var/www/html/
+
+Recommended:
+- Use S3 later for uploaded documents
+- Use HTTPS with Certbot

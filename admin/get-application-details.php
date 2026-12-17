@@ -76,7 +76,27 @@ if(isset($_GET['id']) && isset($_GET['type'])) {
         $html .= '</div></td></tr>';
         $html .= '</table></div>';
         
-        echo json_encode(['success' => true, 'html' => $html]);
+        // Calculate delay days dynamically
+        $delay_days = 0;
+        $reg_type = 'Normal';
+        if ($type == 'Birth') {
+            $dob = strtotime($result->date_of_birth);
+            $applied = strtotime($result->created_at);
+            $delay_days = max(0, round(($applied - $dob) / (60 * 60 * 24)));
+            $reg_type = $result->registration_type ?: 'Normal';
+        } else {
+            $dod = strtotime($result->date_of_death);
+            $applied = strtotime($result->created_at);
+            $delay_days = max(0, round(($applied - $dod) / (60 * 60 * 24)));
+        }
+        
+        echo json_encode([
+            'success' => true, 
+            'html' => $html,
+            'delay_days' => (int)$delay_days,
+            'registration_type' => $reg_type,
+            'status' => $result->Status ?: ($result->status ?: 'Pending')
+        ]);
     } else {
         echo json_encode(['success' => false, 'message' => 'Application not found']);
     }

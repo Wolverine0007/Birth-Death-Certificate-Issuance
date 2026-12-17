@@ -32,6 +32,15 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         .status-verified { background: var(--success-green); color: white; }
         .status-rejected { background: var(--error-red); color: white; }
         .status-pending { background: var(--warning-yellow); color: white; }
+
+        @media (max-width: 768px) {
+            .track-container { padding: 12px; }
+            .track-card { padding: 20px; }
+            .status-timeline { flex-direction: column; align-items: flex-start; gap: 24px; }
+            .timeline-step { display: flex; align-items: center; gap: 16px; text-align: left; width: 100%; }
+            .step-circle { margin: 0; }
+            .step-line { display: none; }
+        }
     </style>
 </head>
 <body>
@@ -91,15 +100,15 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
             <div class="status-timeline">
                 <div class="timeline-step active">
                     <div class="step-circle">1</div>
-                    <div class="step-line <?php echo ($status != 'Pending') ? 'active' : ''; ?>"></div>
+                    <div class="step-line <?php echo in_array($status, ['Under Review','Approved','Certificate Issued']) ? 'active' : ''; ?>"></div>
                     <p>Submitted</p>
                 </div>
-                <div class="timeline-step <?php echo ($status != 'Pending') ? 'active' : 'pending'; ?>">
+                <div class="timeline-step <?php echo in_array($status, ['Under Review','Approved','Certificate Issued']) ? 'active' : 'pending'; ?>">
                     <div class="step-circle">2</div>
-                    <div class="step-line <?php echo ($status == 'Approved') ? 'active' : ''; ?>"></div>
+                    <div class="step-line <?php echo in_array($status, ['Approved','Certificate Issued']) ? 'active' : ''; ?>"></div>
                     <p>Under Review</p>
                 </div>
-                <div class="timeline-step <?php echo ($status == 'Approved') ? 'active' : (($status == 'Rejected') ? 'rejected' : ''); ?>">
+                <div class="timeline-step <?php echo in_array($status, ['Approved','Certificate Issued']) ? 'active' : (($status == 'Rejected') ? 'rejected' : ''); ?>">
                     <div class="step-circle">3</div>
                     <p><?php echo ($status == 'Rejected') ? 'Rejected' : 'Completed'; ?></p>
                 </div>
@@ -108,12 +117,16 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
             <!-- Current Status -->
             <div style="text-align: center; margin: 24px 0;">
                 <h3>Current Status: 
-                    <?php if($status == 'Approved') { ?>
+                    <?php if($status == 'Certificate Issued') { ?>
+                        <span class="status-badge status-verified">Certificate Issued</span>
+                    <?php } elseif($status == 'Approved') { ?>
                         <span class="status-badge status-verified">Approved</span>
                     <?php } elseif($status == 'Rejected') { ?>
                         <span class="status-badge status-rejected">Rejected</span>
-                    <?php } else { ?>
+                    <?php } elseif($status == 'Under Review') { ?>
                         <span class="status-badge status-pending">Under Review</span>
+                    <?php } else { ?>
+                        <span class="status-badge status-pending"><?php echo htmlspecialchars($status); ?></span>
                     <?php } ?>
                 </h3>
             </div>
@@ -145,12 +158,16 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 <tr>
                     <th>Status</th>
                     <td>
-                        <?php if($status == 'Approved') { ?>
+                        <?php if($status == 'Certificate Issued') { ?>
+                            <span class="status-badge status-verified">Certificate Issued</span>
+                        <?php } elseif($status == 'Approved') { ?>
                             <span class="status-badge status-verified">Approved - Certificate Ready</span>
                         <?php } elseif($status == 'Rejected') { ?>
                             <span class="status-badge status-rejected">Application Rejected</span>
+                        <?php } elseif($status == 'Under Review') { ?>
+                            <span class="status-badge status-pending">Under Review</span>
                         <?php } else { ?>
-                            <span class="status-badge status-pending">Under Administrative Review</span>
+                            <span class="status-badge status-pending"><?php echo htmlspecialchars($status); ?></span>
                         <?php } ?>
                     </td>
                 </tr>
@@ -162,7 +179,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 <?php } ?>
             </table>
 
-            <?php if($status == 'Approved') { ?>
+            <?php if($status == 'Approved' || $status == 'Certificate Issued') { ?>
             <div style="text-align: center; margin-top: 24px;">
                 <a href="download-certificate.php?appid=<?php echo $result->application_id; ?>&type=<?php echo ucfirst(strtolower($type)); ?>" class="btn btn-primary">
                     Download Certificate

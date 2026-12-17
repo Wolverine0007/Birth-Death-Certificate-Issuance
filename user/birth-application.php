@@ -9,11 +9,38 @@ include('../includes/email-templates.php');
 if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     header('location:logout.php');
 } else {
-    if(isset($_POST['submit'])) {
-        $uid = $_SESSION['OBCMSuid'];
+    $uid = $_SESSION['OBCMSuid'];
+    $reapplyData = null;
+    $reapplyId = $_GET['reapply'] ?? '';
 
-        // Generate unique application number
-        $appnumber = 'BR' . date('Ymd') . sprintf('%06d', mt_rand(1, 999999));
+    if ($reapplyId !== '') {
+        $reapplyQuery = $dbh->prepare("SELECT * FROM tbl_birth_applications WHERE application_id = :appid AND user_id = :uid AND status = 'Rejected'");
+        $reapplyQuery->execute([':appid' => $reapplyId, ':uid' => $uid]);
+        $reapplyData = $reapplyQuery->fetch(PDO::FETCH_ASSOC);
+        if (!$reapplyData) {
+            $_SESSION['error_message'] = 'Only rejected applications can be revised and resubmitted.';
+            header('location:dashboard.php');
+            exit;
+        }
+    }
+
+    if(isset($_POST['submit'])) {
+        $reapplySubmitId = $_POST['reapply_id'] ?? '';
+        $isReapply = $reapplySubmitId !== '';
+
+        if ($isReapply) {
+            $checkReapply = $dbh->prepare("SELECT application_id FROM tbl_birth_applications WHERE application_id = :appid AND user_id = :uid AND status = 'Rejected'");
+            $checkReapply->execute([':appid' => $reapplySubmitId, ':uid' => $uid]);
+            if ($checkReapply->rowCount() === 0) {
+                $_SESSION['error_message'] = 'This application is not available for reapply.';
+                header('location:dashboard.php');
+                exit;
+            }
+            $appnumber = $reapplySubmitId;
+        } else {
+            // Generate unique application number
+            $appnumber = 'BR' . date('Ymd') . sprintf('%06d', mt_rand(1, 999999));
+        }
 
         // Applicant Details
         $applicant_name = trim($_POST['applicant_name']);
@@ -53,8 +80,43 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
         $registration_office = trim($_POST['registration_office'] ?? 'Main Office');
         $remarks = trim($_POST['remarks'] ?? '');
 
-        // Insert into enhanced birth application table
-        $sql = "INSERT INTO tbl_birth_applications (
+        if ($isReapply) {
+            $sql = "UPDATE tbl_birth_applications SET
+                applicant_name = :applicant_name,
+                relationship_to_child = :relationship,
+                applicant_type = :applicant_type,
+                applicant_email = :applicant_email,
+                applicant_mobile = :applicant_mobile,
+                applicant_address = :applicant_address,
+                applicant_id_number = :applicant_id,
+                child_name = :child_name,
+                date_of_birth = :dob,
+                time_of_birth = :time_of_birth,
+                place_of_birth = :place_of_birth,
+                hospital_name = :hospital_name,
+                sex = :sex,
+                birth_weight = :birth_weight,
+                birth_order = :birth_order,
+                mother_name = :mother_name,
+                mother_dob = :mother_dob,
+                mother_nationality = :mother_nationality,
+                mother_id_number = :mother_id,
+                mother_mobile = :mother_mobile,
+                father_name = :father_name,
+                father_dob = :father_dob,
+                father_nationality = :father_nationality,
+                father_id_number = :father_id,
+                father_mobile = :father_mobile,
+                registration_type = :registration_type,
+                registration_office = :registration_office,
+                remarks = :remarks,
+                status = 'Pending',
+                verifier_remarks = NULL,
+                submitted_at = NOW()
+                WHERE application_id = :appnumber AND user_id = :uid";
+        } else {
+            // Insert into enhanced birth application table
+            $sql = "INSERT INTO tbl_birth_applications (
             user_id, application_id,
             applicant_name, relationship_to_child, applicant_type,
             applicant_email, applicant_mobile, applicant_address, applicant_id_number,
@@ -75,6 +137,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
             :registration_type, :registration_office, :remarks,
             'Pending', NOW()
         )";
+        }
 
         $query = $dbh->prepare($sql);
         $query->bindParam(':uid', $uid, PDO::PARAM_INT);
@@ -134,7 +197,9 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 sendEmail($userEmail, 'Application Submitted - ' . SITE_NAME, getApplicationSubmittedEmail($userName, $appnumber, 'Birth'));
             }
 
-            $_SESSION['success_message'] = "Birth certificate application submitted successfully. Application ID: " . $appnumber . ". Please note this ID for tracking.";
+            $_SESSION['success_message'] = $isReapply
+                ? "Birth certificate application resubmitted successfully. Application ID: " . $appnumber . "."
+                : "Birth certificate application submitted successfully. Application ID: " . $appnumber . ". Please note this ID for tracking.";
             header('location:dashboard.php');
             exit;
         } else {
@@ -152,7 +217,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
     <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link href="../gov-styles.css" rel="stylesheet">
     <style>
-        .application-container { max-width: 800px; margin: 0 auto; padding: 24px; }
+        .application-container { max-width: 1200px; margin: 0 auto; padding: 24px; }
         .section-header { background: var(--primary-navy); color: white; padding: 16px; margin: 24px 0 0; border-radius: 8px 8px 0 0; }
         .section-content { background: white; padding: 24px; border: 1px solid var(--light-gray); border-radius: 0 0 8px 8px; }
         .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
@@ -183,10 +248,19 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
 
     <div class="application-container">
         <div class="form-container">
-            <h1>Birth Certificate Application</h1>
+            <h1><?php echo $reapplyData ? 'Revise Birth Certificate Application' : 'Birth Certificate Application'; ?></h1>
             <p>Fields marked with <span style="color: var(--error-red);">*</span> are mandatory.</p>
+            <?php if ($reapplyData) { ?>
+            <div style="background: #fff4f4; border-left: 4px solid var(--error-red); padding: 16px; border-radius: 8px; margin: 20px 0;">
+                <strong>Admin remark:</strong>
+                <p style="margin: 8px 0 0;"><?php echo htmlentities($reapplyData['verifier_remarks'] ?: 'No remark provided.'); ?></p>
+            </div>
+            <?php } ?>
 
             <form method="POST" id="birthForm" enctype="multipart/form-data">
+                <?php if ($reapplyData) { ?>
+                <input type="hidden" name="reapply_id" value="<?php echo htmlentities($reapplyData['application_id']); ?>">
+                <?php } ?>
                 <!-- Section A: Applicant Details -->
                 <div class="section-header">
                     <h3>Section A - Applicant Details</h3>
@@ -240,11 +314,31 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
 
                     <div class="form-row single">
                         <div class="form-group">
-                            <label class="form-label required">Address</label>
-                            <textarea name="applicant_address" class="form-input" rows="3" required placeholder="Line 1, Line 2, City, District, State, PIN/ZIP"></textarea>
+                            <label class="form-label required">Current Address</label>
+                            <textarea name="applicant_address" class="form-input" rows="2" required placeholder="House No., Street / Colony Name"></textarea>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">District</label>
+                            <input type="text" name="applicant_district" class="form-input" required placeholder="e.g. Pune">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">State</label>
+                            <select name="applicant_state" class="form-input" required>
+                                <option value="">Select State</option>
+                                <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">PIN Code</label>
+                            <input type="text" name="applicant_pin" class="form-input" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit PIN">
                         </div>
                     </div>
                 </div>
+
 
                 <!-- Section B: Child Details -->
                 <div class="section-header">
@@ -305,14 +399,45 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Birth Weight (grams)</label>
-                            <input type="number" name="birth_weight" class="form-input" min="0" step="1">
+                            <input type="number" name="birth_weight" class="form-input" min="200" max="8000" step="1" placeholder="e.g. 3200">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Birth Order</label>
-                            <input type="number" name="birth_order" class="form-input" min="1" placeholder="1st child, 2nd child, etc.">
+                            <label class="form-label">Birth Order (Child Number)</label>
+                            <select name="birth_order" class="form-input">
+                                <option value="">Select</option>
+                                <option value="1">1st child</option>
+                                <option value="2">2nd child</option>
+                                <option value="3">3rd child</option>
+                                <option value="4">4th child</option>
+                                <option value="5">5th child or more</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">Village / Town / City of Birth</label>
+                            <input type="text" name="birth_village" class="form-input" required placeholder="Village or town where birth occurred">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">Taluk / Tehsil</label>
+                            <input type="text" name="birth_taluk" class="form-input" required placeholder="Taluk or Tehsil">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">District of Birth</label>
+                            <input type="text" name="birth_district" class="form-input" required placeholder="District">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">State of Birth</label>
+                            <select name="birth_state" class="form-input" required>
+                                <option value="">Select State</option>
+                                <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Puducherry</option><option>Chandigarh</option>
+                            </select>
                         </div>
                     </div>
                 </div>
+
 
                 <!-- Section C: Mother Details -->
                 <div class="section-header">
@@ -336,18 +461,41 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                             <input type="text" name="mother_nationality" class="form-input" value="Indian" required>
                         </div>
                         <div class="form-group">
-                            <label class="form-label">National ID / Aadhaar</label>
-                            <input type="text" name="mother_id" class="form-input">
+                            <label class="form-label">Aadhaar Number</label>
+                            <input type="text" name="mother_id" class="form-input" pattern="[0-9]{12}" maxlength="12" placeholder="12-digit Aadhaar">
                         </div>
                     </div>
-
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Contact Mobile</label>
-                            <input type="tel" name="mother_mobile" class="form-input" pattern="[0-9]{10}">
+                            <input type="tel" name="mother_mobile" class="form-input" pattern="[0-9]{10}" placeholder="10-digit mobile">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Mother's Age at Marriage (years)</label>
+                            <input type="number" name="mother_age_marriage" class="form-input" min="18" max="60" placeholder="e.g. 24">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Mother's Education Level</label>
+                            <select name="mother_education" class="form-input">
+                                <option value="">Select</option>
+                                <option value="Illiterate">Illiterate</option>
+                                <option value="Primary">Primary (up to 5th)</option>
+                                <option value="Middle">Middle (up to 8th)</option>
+                                <option value="Matric">Matric / 10th Pass</option>
+                                <option value="Intermediate">Intermediate / 12th Pass</option>
+                                <option value="Graduate">Graduate</option>
+                                <option value="Postgraduate">Postgraduate &amp; Above</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Number of Previous Children Born Alive</label>
+                            <input type="number" name="mother_prev_children" class="form-input" min="0" max="20" placeholder="0 if first child">
                         </div>
                     </div>
                 </div>
+
 
                 <!-- Section D: Father Details -->
                 <div class="section-header">
@@ -371,18 +519,32 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                             <input type="text" name="father_nationality" class="form-input" value="Indian">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">National ID / Aadhaar</label>
-                            <input type="text" name="father_id" class="form-input">
+                            <label class="form-label">Aadhaar Number</label>
+                            <input type="text" name="father_id" class="form-input" pattern="[0-9]{12}" maxlength="12" placeholder="12-digit Aadhaar">
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Contact Mobile</label>
-                            <input type="tel" name="father_mobile" class="form-input" pattern="[0-9]{10}">
+                            <input type="tel" name="father_mobile" class="form-input" pattern="[0-9]{10}" placeholder="10-digit mobile">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Father's Education Level</label>
+                            <select name="father_education" class="form-input">
+                                <option value="">Select</option>
+                                <option value="Illiterate">Illiterate</option>
+                                <option value="Primary">Primary (up to 5th)</option>
+                                <option value="Middle">Middle (up to 8th)</option>
+                                <option value="Matric">Matric / 10th Pass</option>
+                                <option value="Intermediate">Intermediate / 12th Pass</option>
+                                <option value="Graduate">Graduate</option>
+                                <option value="Postgraduate">Postgraduate &amp; Above</option>
+                            </select>
                         </div>
                     </div>
                 </div>
+
 
                 <!-- Section E: Registration Details -->
                 <div class="section-header">
@@ -415,7 +577,9 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                     <h3>Section F - Document Upload</h3>
                 </div>
                 <div class="section-content">
-                    <p style="margin-bottom: 24px; color: var(--dark-slate);">Please upload the required documents. Accepted formats: PDF, JPG, PNG (Max 5MB each)</p>
+                    <p style="margin-bottom: 24px; color: var(--dark-slate);">
+                        <?php echo $reapplyData ? 'Upload only documents that need correction or replacement. Existing uploaded documents remain attached.' : 'Please upload the required documents. Accepted formats: PDF, JPG, PNG (Max 5MB each)'; ?>
+                    </p>
 
                     <div class="form-row">
                         <div class="form-group">
@@ -472,7 +636,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 </div>
 
                 <div style="text-align: center; margin-top: 32px;">
-                    <button type="submit" name="submit" class="btn btn-primary btn-large">Submit Application</button>
+                    <button type="submit" name="submit" class="btn btn-primary btn-large"><?php echo $reapplyData ? 'Resubmit Application' : 'Submit Application'; ?></button>
                     <button type="button" class="btn btn-outline btn-large" onclick="saveDraft()">Save as Draft</button>
                 </div>
             </form>
@@ -518,6 +682,58 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                 }
             });
         });
+
+        const reapplyData = <?php echo json_encode($reapplyData ?: null); ?>;
+        if (reapplyData) {
+            const fieldMap = {
+                applicant_name: 'applicant_name',
+                relationship_to_child: 'relationship',
+                applicant_type: 'applicant_type',
+                applicant_email: 'applicant_email',
+                applicant_mobile: 'applicant_mobile',
+                applicant_id_number: 'applicant_id',
+                applicant_address: 'applicant_address',
+                child_name: 'child_name',
+                date_of_birth: 'dob',
+                time_of_birth: 'time_of_birth',
+                place_of_birth: 'place_of_birth',
+                hospital_name: 'hospital_name',
+                sex: 'sex',
+                birth_weight: 'birth_weight',
+                birth_order: 'birth_order',
+                mother_name: 'mother_name',
+                mother_dob: 'mother_dob',
+                mother_nationality: 'mother_nationality',
+                mother_id_number: 'mother_id',
+                mother_mobile: 'mother_mobile',
+                father_name: 'father_name',
+                father_dob: 'father_dob',
+                father_nationality: 'father_nationality',
+                father_id_number: 'father_id',
+                father_mobile: 'father_mobile',
+                registration_type: 'registration_type',
+                registration_office: 'registration_office',
+                remarks: 'remarks'
+            };
+
+            Object.keys(fieldMap).forEach((dbKey) => {
+                const value = reapplyData[dbKey] || '';
+                const fieldName = fieldMap[dbKey];
+                const fields = document.querySelectorAll(`[name="${fieldName}"]`);
+                fields.forEach((field) => {
+                    if (field.type === 'radio') {
+                        field.checked = field.value === value;
+                    } else {
+                        field.value = value;
+                        field.dispatchEvent(new Event('change'));
+                    }
+                });
+            });
+
+            document.querySelectorAll('input[type="file"]').forEach((field) => {
+                field.required = false;
+            });
+        }
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
 </body>

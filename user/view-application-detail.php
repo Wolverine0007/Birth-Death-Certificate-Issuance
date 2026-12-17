@@ -189,6 +189,16 @@ foreach($results as $row)
                   </td>
                   <?php } ?>
   </tr>
+  <?php if($row->Status=="Rejected"){ ?>
+  <tr>
+    <th scope>Reapply</th>
+    <td colspan="3">
+      <a href="birth-application.php?reapply=<?php echo urlencode($row->ApplicationID); ?>" class="btn btn-primary">
+        Update details and resubmit this application
+      </a>
+    </td>
+  </tr>
+  <?php } ?>
  
   <?php }}?>
 </table>

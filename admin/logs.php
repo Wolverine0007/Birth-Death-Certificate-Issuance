@@ -2,6 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
+include_once('includes/admin-ui-components.php');
 if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
@@ -31,34 +32,7 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
     </style>
 </head>
 <body>
-    <!-- Header -->
-    <header class="gov-header">
-        <div class="container">
-            <div class="header-top">
-                <div class="gov-logo">
-                    <img src="../img/gov_emblem.png" alt="Government Emblem" class="emblem">
-                    <div class="logo-text">
-                        <h1>Government of India</h1>
-                        <p>Ministry of Home Affairs - Admin Panel</p>
-                    </div>
-                </div>
-                <div class="header-actions">
-                    <a href="dashboard.php" class="btn btn-outline">Dashboard</a>
-                    <a href="logout.php" class="btn btn-primary">Logout</a>
-                </div>
-            </div>
-            <nav class="main-nav">
-                <ul>
-                    <li><a href="dashboard.php">Dashboard</a></li>
-                    <li><a href="all-birth-application.php">Birth Applications</a></li>
-                    <li><a href="all-death-application.php">Death Applications</a></li>
-                    <li><a href="verified-birth-application.php">Approved Birth</a></li>
-                    <li><a href="rejected-birth-application.php">Rejected Birth</a></li>
-                    <li><a href="logs.php" class="active">System Logs</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    <?php renderAdminHeader('logs', $dbh); ?>
 
     <div class="admin-container">
         <!-- Page Header -->
@@ -254,6 +228,7 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    <?php renderAdminFooter(); ?>
 </body>
 </html>
 <?php } ?>

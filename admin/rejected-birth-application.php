@@ -5,6 +5,8 @@ include('includes/dbconnection.php');
 if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
+  header('Location: all-birth-application.php?status=Rejected');
+  exit;
 ?>
 
 <!DOCTYPE html>
@@ -52,8 +54,6 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                     <li><a href="dashboard.php">Dashboard</a></li>
                     <li><a href="all-birth-application.php">Birth Applications</a></li>
                     <li><a href="all-death-application.php">Death Applications</a></li>
-                    <li><a href="verified-birth-application.php">Approved Birth</a></li>
-                    <li><a href="rejected-birth-application.php" class="active">Rejected Birth</a></li>
                     <li><a href="between-dates-report.php">Reports</a></li>
                 </ul>
             </nav>
@@ -162,8 +162,8 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                             <td><?php echo date('d-m-Y', strtotime($row->date_of_birth)); ?></td>
                             <td><?php echo $row->father_name; ?></td>
                             <td><?php echo date('d-m-Y', strtotime($row->created_at)); ?></td>
-                            <td class="remarks-cell" title="<?php echo $row->remark; ?>">
-                                <?php echo $row->remark ?: 'No reason provided'; ?>
+                            <td class="remarks-cell" title="<?php echo htmlentities($row->verifier_remarks); ?>">
+                                <?php echo htmlentities($row->verifier_remarks ?: 'No reason provided'); ?>
                             </td>
                             <td>
                                 <a href="view-application-detail.php?appid=<?php echo $row->application_id; ?>" class="action-btn btn-view">

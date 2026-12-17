@@ -516,7 +516,7 @@ if(isset($_POST['submit'])) {
             </div>
 
             <!-- Documents Section -->
-            <div class="detail-card">
+            <div class="detail-card" id="documents">
                 <div class="card-header">
                     <h3><i class="fas fa-folder-open me-2"></i>Uploaded Documents</h3>
                 </div>
@@ -529,6 +529,7 @@ if(isset($_POST['submit'])) {
                     $documents = $docQuery->fetchAll(PDO::FETCH_OBJ);
 
                     if(count($documents) > 0) {
+                        echo '<div class="alert alert-info mb-3"><i class="fas fa-paperclip me-2"></i>' . count($documents) . ' uploaded document(s) attached to this application.</div>';
                         foreach($documents as $doc) {
                     ?>
                     <div class="doc-card" id="doc-<?php echo $doc->id; ?>">
@@ -544,8 +545,8 @@ if(isset($_POST['submit'])) {
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-3">
-                            <a href="serve-document.php?id=<?php echo $doc->id; ?>" target="_blank" class="btn btn-sm btn-outline-primary">
-                                <i class="fas fa-eye me-1"></i>View
+                            <a href="serve-document.php?id=<?php echo $doc->id; ?>" target="_blank" class="btn btn-sm btn-outline-primary" title="Open uploaded document">
+                                <i class="fas fa-eye me-1"></i>Open Document
                             </a>
                             <div class="form-check form-switch">
                                 <input class="form-check-input doc-verify-checkbox" type="checkbox"
@@ -562,7 +563,7 @@ if(isset($_POST['submit'])) {
                     <?php
                         }
                     } else {
-                        echo '<p class="text-muted text-center py-3"><i class="fas fa-info-circle me-2"></i>No documents uploaded for this application.</p>';
+                        echo '<div class="alert alert-warning text-center"><i class="fas fa-info-circle me-2"></i>No documents are attached to this application yet.</div>';
                     }
                     ?>
                 </div>

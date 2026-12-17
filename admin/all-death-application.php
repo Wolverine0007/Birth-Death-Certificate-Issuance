@@ -2,6 +2,7 @@
 session_start();
 error_reporting(0);
 include('includes/dbconnection.php');
+include_once('includes/admin-ui-components.php');
 if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
   header('location:logout.php');
 } else {
@@ -34,34 +35,7 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
     </style>
 </head>
 <body>
-    <!-- Header -->
-    <header class="gov-header">
-        <div class="container">
-            <div class="header-top">
-                <div class="gov-logo">
-                    <img src="../img/gov_emblem.png" alt="Government Emblem" class="emblem">
-                    <div class="logo-text">
-                        <h1>Government of India</h1>
-                        <p>Ministry of Home Affairs - Admin Panel</p>
-                    </div>
-                </div>
-                <div class="header-actions">
-                    <a href="dashboard.php" class="btn btn-outline">Dashboard</a>
-                    <a href="logout.php" class="btn btn-primary">Logout</a>
-                </div>
-            </div>
-            <nav class="main-nav">
-                <ul>
-                    <li><a href="dashboard.php">Dashboard</a></li>
-                    <li><a href="all-birth-application.php">Birth Applications</a></li>
-                    <li><a href="all-death-application.php" class="active">Death Applications</a></li>
-                    <li><a href="verified-death-application.php">Approved Death</a></li>
-                    <li><a href="rejected-death-application.php">Rejected Death</a></li>
-                    <li><a href="between-dates-report.php">Reports</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    <?php renderAdminHeader('death', $dbh); ?>
 
     <div class="admin-container">
         <!-- Page Header -->
@@ -79,13 +53,15 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                         <select name="status" class="form-input">
                             <option value="">All Applications</option>
                             <option value="Pending" <?php echo (isset($_GET['status']) && $_GET['status'] == 'Pending') ? 'selected' : ''; ?>>Pending</option>
+                            <option value="Under Review" <?php echo (isset($_GET['status']) && $_GET['status'] == 'Under Review') ? 'selected' : ''; ?>>Under Review</option>
                             <option value="Approved" <?php echo (isset($_GET['status']) && $_GET['status'] == 'Approved') ? 'selected' : ''; ?>>Approved</option>
                             <option value="Rejected" <?php echo (isset($_GET['status']) && $_GET['status'] == 'Rejected') ? 'selected' : ''; ?>>Rejected</option>
+                            <option value="Certificate Issued" <?php echo (isset($_GET['status']) && $_GET['status'] == 'Certificate Issued') ? 'selected' : ''; ?>>Certificate Issued</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Search Application ID</label>
-                        <input type="text" name="search" class="form-input" placeholder="Enter Application ID" value="<?php echo isset($_GET['search']) ? $_GET['search'] : ''; ?>">
+                        <label class="form-label">Search Application ID or Deceased Name</label>
+                        <input type="text" name="search" class="form-input" placeholder="Enter application ID or deceased name" value="<?php echo isset($_GET['search']) ? htmlentities($_GET['search']) : ''; ?>">
                     </div>
                     <div class="form-group">
                         <button type="submit" class="btn btn-primary">Filter</button>
@@ -120,6 +96,7 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                             <th>Date of Death</th>
                             <th>Declarant</th>
                             <th>Applied Date</th>
+                            <th>Documents</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -136,11 +113,11 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                         }
 
                         if (isset($_GET['search']) && !empty($_GET['search'])) {
-                            $where_clause .= " AND application_id LIKE :search";
+                            $where_clause .= " AND (application_id LIKE :search OR deceased_name LIKE :search)";
                             $params[':search'] = '%' . $_GET['search'] . '%';
                         }
 
-                        $sql = "SELECT * FROM tbl_death_applications $where_clause ORDER BY created_at DESC";
+                        $sql = "SELECT dapp.*, (SELECT COUNT(*) FROM tbl_documents d WHERE d.application_id = dapp.application_id AND d.application_type = 'Death') AS document_count FROM tbl_death_applications dapp $where_clause ORDER BY created_at DESC";
                         $query = $dbh->prepare($sql);
                         
                         foreach ($params as $key => $value) {
@@ -155,7 +132,7 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                             foreach($results as $row) {
                                 $status = $row->status ?: 'Pending';
                                 $status_class = 'status-pending';
-                                if($status == 'Approved') $status_class = 'status-verified';
+                                if($status == 'Approved' || $status == 'Certificate Issued') $status_class = 'status-verified';
                                 if($status == 'Rejected') $status_class = 'status-rejected';
                         ?>
                         <tr>
@@ -165,12 +142,17 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                             <td><?php echo date('d-m-Y', strtotime($row->date_of_death)); ?></td>
                             <td><?php echo $row->declarant_name; ?></td>
                             <td><?php echo date('d-m-Y', strtotime($row->created_at)); ?></td>
+                            <td>
+                                <a href="views-application-detail.php?appid=<?php echo $row->application_id; ?>#documents" class="action-btn btn-view">
+                                    <?php echo (int)$row->document_count; ?> files
+                                </a>
+                            </td>
                             <td><span class="status-badge <?php echo $status_class; ?>"><?php echo $status; ?></span></td>
                             <td>
                                 <a href="views-application-detail.php?appid=<?php echo $row->application_id; ?>" class="action-btn btn-view">
-                                    <i class="fas fa-eye"></i> View
+                                    <i class="fas fa-eye"></i> Review & Documents
                                 </a>
-                                <?php if($status == 'Pending' || empty($status)) { ?>
+                                <?php if($status == 'Pending' || $status == 'Under Review' || empty($status)) { ?>
                                 <button class="action-btn btn-approve" onclick="updateStatus('<?php echo $row->application_id; ?>', 'Death', 'Approved')">
                                     <i class="fas fa-check"></i> Approve
                                 </button>
@@ -182,7 +164,7 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
                         </tr>
                         <?php $cnt++; } } else { ?>
                         <tr>
-                            <td colspan="8" style="text-align: center; padding: 24px; color: var(--dark-slate);">No applications found matching your criteria.</td>
+                            <td colspan="9" style="text-align: center; padding: 24px; color: var(--dark-slate);">No applications found matching your criteria.</td>
                         </tr>
                         <?php } ?>
                     </tbody>
@@ -197,10 +179,17 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
             if(confirm('Are you sure you want to ' + status.toLowerCase() + ' this application?')) {
                 const remarks = prompt('Enter remarks (optional):');
                 
+                const body = new URLSearchParams({
+                    id: appId,
+                    type: type,
+                    status: status,
+                    remarks: remarks || ''
+                });
+
                 fetch('update-application-status.php', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                    body: 'id=' + appId + '&type=' + type + '&status=' + status + '&remarks=' + (remarks || '')
+                    body: body.toString()
                 })
                 .then(response => response.json())
                 .then(data => {
@@ -214,6 +203,7 @@ if (!isset($_SESSION['OBCMSaid']) || empty($_SESSION['OBCMSaid'])) {
             }
         }
     </script>
+    <?php renderAdminFooter(); ?>
 </body>
 </html>
 <?php } ?>

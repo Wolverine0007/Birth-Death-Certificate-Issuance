@@ -21,6 +21,21 @@ if(isset($_POST['id']) && isset($_POST['type']) && isset($_POST['status'])) {
         $status = 'Approved';
     }
 
+    // Check current status first
+    if($type == 'Birth') {
+        $checkQ = $dbh->prepare("SELECT status FROM tbl_birth_applications WHERE application_id = :appid");
+    } else {
+        $checkQ = $dbh->prepare("SELECT status FROM tbl_death_applications WHERE application_id = :appid");
+    }
+    $checkQ->execute([':appid' => $appId]);
+    $currentStatusRow = $checkQ->fetch(PDO::FETCH_ASSOC);
+    $currentStatus = $currentStatusRow ? $currentStatusRow['status'] : '';
+
+    if ($currentStatus === 'Rejected' && $status === 'Approved') {
+        echo json_encode(['success' => false, 'message' => 'This application is currently Rejected. It cannot be approved until resubmitted by the citizen.']);
+        exit;
+    }
+
     if($type == 'Birth') {
         $sql = "UPDATE tbl_birth_applications SET status = :status, verifier_remarks = :remarks WHERE application_id = :appid";
     } else {

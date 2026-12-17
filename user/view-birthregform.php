@@ -131,7 +131,7 @@ if (!isset($_SESSION['OBCMSuid']) || empty($_SESSION['OBCMSuid'])) {
                                              
                                               <?php
                                             $uid= $_SESSION['OBCMSuid'];
-$sql="SELECT application_id as ApplicationID, child_name as FullName, date_of_birth as DateofBirth, sex as Gender, place_of_birth as PlaceofBirth, father_name as NameofFather, applicant_address as PermanentAdd, applicant_mobile as MobileNumber, applicant_email as Email, status as Status, verifier_remarks as Remark, created_at as Dateofapply FROM tbl_birth_applications WHERE user_id=:uid";
+$sql="SELECT id as ID, application_id as ApplicationID, child_name as FullName, date_of_birth as DateofBirth, sex as Gender, place_of_birth as PlaceofBirth, father_name as NameofFather, applicant_address as PermanentAdd, applicant_mobile as MobileNumber, applicant_email as Email, status as Status, verifier_remarks as Remark, created_at as Dateofapply FROM tbl_birth_applications WHERE user_id=:uid";
 
 $query = $dbh -> prepare($sql);
 $query-> bindParam(':uid', $uid, PDO::PARAM_STR);
@@ -156,7 +156,11 @@ foreach($results as $row)
 <?php } else { ?>                  <td><?php  echo htmlentities($row->Status);?>
                   </td>
                   <?php } ?>
-                                                    <td class="datatable-ct"><a href="view-application-detail.php?viewid=<?php echo htmlentities ($row->ID);?>"><i class="fa fa-eye" aria-hidden="true"></i></a>
+                                                    <td class="datatable-ct">
+                                                        <a href="view-application-detail.php?viewid=<?php echo htmlentities($row->ApplicationID); ?>"><i class="fa fa-eye" aria-hidden="true"></i></a>
+                                                        <?php if ($row->Status == 'Rejected') { ?>
+                                                        <a href="birth-application.php?reapply=<?php echo urlencode($row->ApplicationID); ?>" style="margin-left:10px;">Reapply</a>
+                                                        <?php } ?>
                                                     </td>
                                                 </tr>
                                              <?php $cnt=$cnt+1;}} ?>  

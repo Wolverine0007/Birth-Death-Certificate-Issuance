@@ -1,6 +1,4 @@
 <?php
-// Redirect to the new government-styled verified birth applications page
-// (Death applications use the same verification system)
-header('Location: verified-birth-application.php');
+header('Location: all-death-application.php?status=Approved');
 exit();
 ?>
