@@ -15,7 +15,7 @@ if(isset($_POST['login'])) {
     $query->execute();
 
     if($query->rowCount() > 0) {
-        $result = $query->fetch();
+        $result = $query->fetch(PDO::FETCH_OBJ);
         $authenticated = false;
 
         // Try password_verify first (for new registrations)
